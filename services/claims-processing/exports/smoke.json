@@ -1,0 +1,253 @@
+{
+  "id": "61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b",
+  "name": "[Smoke] claims-processing",
+  "description": "API for managing insurance claims from initial filing through adjudication\nand settlement. Handles property, auto, and liability claims across\nmultiple lines of business.\n\n**Authentication:**\n- External integrations: OAuth 2.0 (Bearer token)\n- Internal services: API key (X-API-Key header)\n\n**Rate Limits:**\n- Standard: 150 requests/minute\n- File upload: 20 requests/minute\n\n**Note:** This service runs on a mixed Lambda/ECS infrastructure and uses\nGitLab CI for deployments. CI/CD integration patterns differ from the\nPayments and Lending domains which use GitHub Actions.\n\n\nContact Support:\n Name: Insurance Engineering Team\n Email: insurance-engineering@example.com\nx-pm-onboarding-content-receipt: {\"schemaVersion\":1,\"algorithm\":\"sha256\",\"digest\":\"ac6db8419329db746a0876fed84f197bcf331275e1cd25a3590f69197ddb4b6c\"}",
+  "$kind": "collection",
+  "variables": [
+    {
+      "key": "baseUrl",
+      "value": "https://claims-api.example.com/v3",
+      "secret": false
+    },
+    {
+      "key": "baseUrl1",
+      "value": "https://claims-api-staging.example.com/v3",
+      "secret": false
+    },
+    {
+      "key": "baseUrl2",
+      "value": "https://claims-api-dev.example.com/v3",
+      "secret": false
+    }
+  ],
+  "scripts": [
+    {
+      "type": "http:beforeRequest",
+      "code": "// postman-enterprise-automation: private-mock-auth-root\nvar privateMockApiKey = pm.variables.get('postmanPrivateMockApiKey');\nvar privateMockHost = '';\ntry {\n  var privateMockUrl = pm.variables.replaceIn(pm.request.url.toString());\n  privateMockHost = new URL(privateMockUrl).hostname;\n} catch (error) {\n  console.warn('Could not resolve the request URL for private mock authentication; x-api-key was not added.');\n}\nvar isPrivateMockHost = /(^|\\.)mock\\.pstmn\\.io$/i.test(privateMockHost);\nif (isPrivateMockHost && privateMockApiKey) {\n  pm.request.headers.upsert({ key: 'x-api-key', value: privateMockApiKey });\n} else if (isPrivateMockHost) {\n  console.warn('This mock server is private. Set the postmanPrivateMockApiKey variable to a Postman API key with access to it, or the request returns 401.');\n}",
+      "language": "text/javascript"
+    }
+  ],
+  "auth": [
+    {
+      "id": "077c3e45-3a83-4ad8-ae19-228849ff7054",
+      "name": "apikey auth",
+      "credentials": [
+        {
+          "key": "key",
+          "value": "X-API-Key"
+        },
+        {
+          "key": "value",
+          "value": "{{apiKey}}"
+        },
+        {
+          "key": "in",
+          "value": "header"
+        }
+      ],
+      "type": "apikey"
+    }
+  ],
+  "items": [
+    {
+      "id": "61053207-66dfea36-a65f-4a64-b4be-adab2676be4c",
+      "name": "healthCheck",
+      "url": "{{baseUrl}}/health",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for healthCheck\n// No explicit prerequest bindings were defined for this step.",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for healthCheck\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-b0f50f44-b4c9-4250-aa94-5c1f2ea47656",
+      "name": "fileClaim",
+      "url": "{{baseUrl}}/claims",
+      "method": "POST",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "type": "json",
+        "content": "{\n  \"policyId\": \"pol_auto_12345\",\n  \"lineOfBusiness\": \"auto\",\n  \"incidentDate\": \"2026-02-15\",\n  \"description\": \"Rear-end collision at intersection\",\n  \"estimatedDamage\": 8500,\n  \"claimantContact\": {\n    \"name\": \"Jane Smith\",\n    \"phone\": \"+1-555-0123\",\n    \"email\": \"jane.smith@example.com\"\n  }\n}"
+      },
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for fileClaim\n// No explicit prerequest bindings were defined for this step.",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for fileClaim\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n\nfunction resolveJsonPath(root, jsonPath) {\n  if (!jsonPath || !jsonPath.startsWith('$.')) return undefined;\n  const segments = jsonPath.slice(2).replace(/\\[(\\d+)\\]/g, '.$1').split('.').filter(Boolean);\n  let cursor = root;\n  for (const segment of segments) {\n    if (cursor === null || cursor === undefined) return undefined;\n    cursor = cursor[segment];\n  }\n  return cursor;\n}\n\nlet jsonBody;\ntry {\n  jsonBody = pm.response.json();\n} catch {\n  jsonBody = undefined;\n}\n\npm.test(\"Extract fileClaim.id\", function () {\n  const value = resolveJsonPath(jsonBody, \"$.id\");\n  pm.expect(value, 'expected extracted value to exist').to.not.be.undefined;\n  pm.collectionVariables.set(\"fileClaim.id\", typeof value === 'string' ? value : JSON.stringify(value));\n});",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-f448a4ac-73b6-46b9-8a9e-1c41e910b3ac",
+      "name": "getClaim",
+      "url": "{{baseUrl}}/claims/{{claimId}}",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for getClaim\npm.collectionVariables.set(\"claimId\", pm.collectionVariables.get(\"fileClaim.id\") || '');",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for getClaim\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-851f8916-ce9e-43a4-9f14-57174e13154e",
+      "name": "listClaims",
+      "url": "{{baseUrl}}/claims",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for listClaims\n// No explicit prerequest bindings were defined for this step.",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for listClaims\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-3d4b0254-288f-4605-9a1c-8e8da81ca7c8",
+      "name": "adjudicateClaim",
+      "url": "{{baseUrl}}/claims/{{claimId}}/adjudicate",
+      "method": "POST",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "type": "json",
+        "content": "{\n  \"decision\": \"{{decision}}\",\n  \"approvedAmount\": 5723.268820584394,\n  \"adjusterNotes\": \"string\",\n  \"denialReason\": \"string\",\n  \"isAutomated\": false,\n  \"claimId\": \"{{claimId}}\"\n}"
+      },
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for adjudicateClaim\npm.collectionVariables.set(\"claimId\", pm.collectionVariables.get(\"fileClaim.id\") || '');\npm.collectionVariables.set(\"decision\", \"approved\");",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for adjudicateClaim\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-d5c1fc5d-7878-47cd-8dde-70293596ffc4",
+      "name": "processSettlement",
+      "url": "{{baseUrl}}/claims/{{claimId}}/settlement",
+      "method": "POST",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "type": "json",
+        "content": "{\n  \"paymentMethod\": \"ach\",\n  \"amount\": 6538.689990819377,\n  \"payeeName\": \"string\",\n  \"payeeAccountId\": \"string\",\n  \"claimId\": \"{{claimId}}\"\n}"
+      },
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for processSettlement\npm.collectionVariables.set(\"claimId\", pm.collectionVariables.get(\"fileClaim.id\") || '');",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for processSettlement\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    },
+    {
+      "id": "61053207-4e6df4cf-ccbd-4aea-aed6-b9c51332a344",
+      "name": "getSettlement",
+      "url": "{{baseUrl}}/claims/{{claimId}}/settlement",
+      "method": "GET",
+      "headers": [
+        {
+          "key": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "$kind": "http-request",
+      "scripts": [
+        {
+          "type": "beforeRequest",
+          "code": "// [Smoke Flow] Auto-generated prerequest script for getSettlement\npm.collectionVariables.set(\"claimId\", pm.collectionVariables.get(\"fileClaim.id\") || '');",
+          "language": "text/javascript"
+        },
+        {
+          "type": "afterResponse",
+          "code": "// [Smoke Flow] Auto-generated test script for getSettlement\n\npm.test('Status code is successful (2xx)', function () {\n  pm.response.to.be.success;\n});\n\npm.test('Response time is acceptable', function () {\n  const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);\n  pm.expect(pm.response.responseTime).to.be.below(threshold);\n});\n\npm.test('Response body is not empty', function () {\n  if (pm.response.code !== 204) {\n    pm.expect(pm.response.text().length).to.be.above(0);\n  }\n});\n",
+          "language": "text/javascript"
+        }
+      ]
+    }
+  ],
+  "url": "https://go.postman.co/collection/61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b"
+}

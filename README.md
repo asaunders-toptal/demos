@@ -5,7 +5,9 @@ This repo takes an OpenAPI spec and produces a working Postman setup for the ser
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
 - **Second service, analysis only:** Loan Origination ([`docs/adaptation-loan-origination.md`](docs/adaptation-loan-origination.md))
 
-> **Status:** working end to end against a real Postman workspace. [The passing run](https://github.com/asaunders-toptal/demos/actions/runs/51679803554) reports 22 of 22 smoke checks and 243 of 243 contract checks, against a Postman mock. See [Validation](#validation).
+> **Status:** onboarding runs end to end against a real Postman workspace, with a real API key. [Latest passing run](https://github.com/asaunders-toptal/demos/actions/runs/51679803554).
+>
+> **What is and is not real:** every Postman asset is created by live Postman API calls. The claims service itself does not exist (the spec uses `example.com`), so the generated tests run against a Postman mock server that returns examples built from the spec. Those results check the wiring. They are not evidence about a claims API.
 
 ## Run it
 
@@ -136,9 +138,10 @@ I have not run the GitLab path.
 **Confirmed by live runs:**
 
 - The workspace, spec, three collections, `dev` and `staging` environments, mock and monitor were created, and the repo was linked.
-- Smoke passes 22 of 22 checks and contract 243 of 243, against the Postman mock.
 - `postman/` and `.postman/` were committed to this repo by the workflow.
-- Reruns reused the same workspace, mock and monitor.
+- Five runs used the same workspace, spec and collection IDs. Reruns also found and reused the mock and monitor.
+
+**Wiring check, against the Postman mock:** smoke passes 22 of 22 checks and contract 243 of 243. This shows that the collections run, credentials are sent, IDs pass from step to step, and a failure fails the job. The smoke run asks the mock for success examples, so a pass there is expected and says nothing about a real service.
 
 **Confirmed offline:** the stub-server results above, and that the pinned generator accepts all three provided specs.
 
@@ -166,7 +169,7 @@ The first two also affect anyone using the generated "Mock" environment by hand 
 - **Direct commits to the branch** keep the demo simple. A customer would more likely want a pull request.
 - **Manual trigger only.** Running on spec changes is the obvious next step,.
 - **The monitor cannot be turned off** through the onboarding action. Avoiding it means calling the lower-level actions separately.
-- **Collections are exported as YAML** (Postman's v3 format). They run with the Postman CLI, not Newman. If a reviewer needs JSON, export it from Postman.
+- **The workflow exports collections as YAML** (Postman's v3 format), which runs with the Postman CLI, not Newman. JSON copies are in [`services/claims-processing/exports`](services/claims-processing/exports). They were taken by hand with `postman collection get <id> --json`, so reruns do not update them.
 - **The smoke flow adds `claimId` to request bodies** as well as the URL, an upstream quirk. A service that rejects unknown fields would return an error.
 
 ## Use of AI
