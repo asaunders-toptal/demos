@@ -98,6 +98,7 @@ jobs:
           MOCK_ENV: ${{ steps.onboard.outputs.mock-environment-uid }}
           MOCK_URL: ${{ steps.onboard.outputs.mock-url }}
           ENVIRONMENTS: ${{ steps.config.outputs.environments }}
+          PROJECT: ${{ steps.config.outputs.project-name }}
           SPEC: services/${{ inputs.service }}/${{ steps.config.outputs.spec-path }}
         run: |
           set -euo pipefail
@@ -119,10 +120,20 @@ jobs:
           # paths under that base URL's path, for example /v3/health.
           base_path=$(jq -r '(map(select(.slug == "dev")) + .)[0].values[]
             | select(.key == "baseUrl").value | sub("^https?://[^/]+"; "") | sub("/$"; "")' <<<"$ENVIRONMENTS")
+          # A mock may answer with any saved example, including errors. Smoke needs
+          # the success path, so ask for each operation's 2xx example. This edits a
+          # temporary copy; the collection in Postman and in the repo is unchanged.
+          smoke="$RUNNER_TEMP/smoke"
+          cp -r "services/$SERVICE/postman/collections/[Smoke] $PROJECT" "$smoke"
+          while IFS= read -r -d '' file; do
+            op=$(basename "$file" .request.yaml)
+            code=$(OP="$op" yq '.paths[][] | select(tag == "!!map" and .operationId == strenv(OP)) | .responses | keys | .[]' "$SPEC" | grep -m1 '^2' || true)
+            if [ -n "$code" ]; then CODE="$code" yq -i '.headers."x-mock-response-code" = strenv(CODE)' "$file"; fi
+          done < <(find "$smoke" -name '*.request.yaml' -print0)
+          contract=$(jq -er '.contract' <<<"$COLLECTIONS")
           status=0
           for role in smoke contract; do
-            uid=$(jq -er --arg role "$role" '.[$role]' <<<"$COLLECTIONS")
-            postman collection run "$uid" -e "$MOCK_ENV" \
+            postman collection run "${!role}" -e "$MOCK_ENV" \
               --env-var "baseUrl=$MOCK_URL$base_path" \
               --env-var "postmanPrivateMockApiKey=$POSTMAN_API_KEY" \
               --env-var "apiKey=$api_key" \
