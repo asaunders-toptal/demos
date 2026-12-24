@@ -1,0 +1,63 @@
+# Curated smoke journey: file -> read -> adjudicate -> settle -> read settlement.
+#
+# The spec-derived flow (flow-mode: auto) takes the claim ID from
+# $.adjudication.claimId in the fileClaim response. A newly filed claim has no
+# adjudication yet, so that value does not exist. The claim ID is $.id.
+spec:
+  fileName: openapi.yaml
+  title: Insurance Platform API - Claims Processing Service
+  version: 3.0.1
+flows:
+  - name: claims-processing
+    type: smoke
+    steps:
+      - stepKey: health-check-1
+        operationId: healthCheck
+        bindings: []
+        extract: []
+      - stepKey: file-claim-2
+        operationId: fileClaim
+        bindings: []
+        extract:
+          - variable: fileClaim.id
+            jsonPath: $.id
+      - stepKey: get-claim-3
+        operationId: getClaim
+        bindings:
+          - fieldKey: claimId
+            source: prior_output
+            sourceStepKey: file-claim-2
+            variable: fileClaim.id
+        extract: []
+      - stepKey: list-claims-4
+        operationId: listClaims
+        bindings: []
+        extract: []
+      - stepKey: adjudicate-claim-5
+        operationId: adjudicateClaim
+        bindings:
+          - fieldKey: claimId
+            source: prior_output
+            sourceStepKey: file-claim-2
+            variable: fileClaim.id
+          # Only an approved claim can be settled.
+          - fieldKey: decision
+            source: literal
+            value: approved
+        extract: []
+      - stepKey: process-settlement-6
+        operationId: processSettlement
+        bindings:
+          - fieldKey: claimId
+            source: prior_output
+            sourceStepKey: file-claim-2
+            variable: fileClaim.id
+        extract: []
+      - stepKey: get-settlement-7
+        operationId: getSettlement
+        bindings:
+          - fieldKey: claimId
+            source: prior_output
+            sourceStepKey: file-claim-2
+            variable: fileClaim.id
+        extract: []

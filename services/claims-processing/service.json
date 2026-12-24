@@ -1,0 +1,27 @@
+{
+  "projectName": "claims-processing",
+  "domain": "insurance",
+  "domainCode": "INS",
+  "specPath": "openapi.yaml",
+  "flowPath": "postman/flow.yaml",
+  "environments": [
+    {
+      "slug": "dev",
+      "values": [
+        { "key": "baseUrl", "value": "https://claims-api-dev.example.com/v3" },
+        { "key": "apiKey", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    },
+    {
+      "slug": "staging",
+      "values": [
+        { "key": "baseUrl", "value": "https://claims-api-staging.example.com/v3" },
+        { "key": "apiKey", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    }
+  ]
+}

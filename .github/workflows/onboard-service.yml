@@ -1,0 +1,154 @@
+name: Onboard service into Postman
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Folder name under services/
+        required: true
+        type: string
+        default: claims-processing
+      allow_breaking_changes:
+        description: Accept a breaking spec change on this run
+        type: boolean
+        default: false
+
+# Onboarding commits to the branch and creates assets that Postman does not
+# deduplicate across concurrent runs, so runs are serialized.
+concurrency:
+  group: postman-onboarding
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  onboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # commits postman/ and .postman/ back to the branch
+    env:
+      SERVICE: ${{ inputs.service }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Preflight
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$SERVICE" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::error::service must be a folder name under services/ (lowercase letters, digits, hyphens)"; exit 1
+          fi
+          test -f "services/$SERVICE/service.json" || { echo "::error::services/$SERVICE/service.json not found"; exit 1; }
+          test -n "$POSTMAN_API_KEY" || { echo "::error::POSTMAN_API_KEY secret is not set"; exit 1; }
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -H "X-Api-Key: $POSTMAN_API_KEY" https://api.getpostman.com/me)
+          test "$code" = 200 || { echo "::error::Postman rejected POSTMAN_API_KEY (HTTP $code)"; exit 1; }
+
+      - name: Read service config
+        id: config
+        run: |
+          set -euo pipefail
+          cfg="services/$SERVICE/service.json"
+          spec=$(jq -er '.specPath' "$cfg")
+          test -f "services/$SERVICE/$spec" || { echo "::error::services/$SERVICE/$spec not found"; exit 1; }
+          # The upstream monitor prefers an environment called "prod" and runs the
+          # smoke journey against it once per onboarding run. That journey writes.
+          if jq -e '.environments | any(.slug == "prod")' "$cfg" >/dev/null; then
+            echo "::error::Remove the prod environment: the onboarding monitor would run write requests against it"; exit 1
+          fi
+          {
+            echo "project-name=$(jq -er '.projectName' "$cfg")"
+            echo "domain=$(jq -r '.domain // ""' "$cfg")"
+            echo "domain-code=$(jq -r '.domainCode // ""' "$cfg")"
+            echo "spec-path=$spec"
+            echo "flow-path=$(jq -r '.flowPath // ""' "$cfg")"
+            echo "environments=$(jq -ec '.environments' "$cfg")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Onboard (bootstrap, smoke flow, repo sync)
+        id: onboard
+        uses: postman-cs/postman-api-onboarding-action@b594d88ccf7e1a1718b6efddf42f7444e95cba44 # v4.3.1
+        with:
+          working-directory: services/${{ inputs.service }}
+          project-name: ${{ steps.config.outputs.project-name }}
+          domain: ${{ steps.config.outputs.domain }}
+          domain-code: ${{ steps.config.outputs.domain-code }}
+          spec-path: ${{ steps.config.outputs.spec-path }}
+          environments-json: ${{ steps.config.outputs.environments }}
+          flow-path: ${{ steps.config.outputs.flow-path }}
+          flow-mode: ${{ steps.config.outputs.flow-path != '' && 'curated' || '' }}
+          folder-strategy: Tags
+          breaking-change-mode: ${{ inputs.allow_breaking_changes && 'off' || 'previous-spec' }}
+          mock-visibility: private
+          mock-environment-enabled: 'true'
+          generate-ci-workflow: 'false'
+          skip-built-in-tests: 'true' # they only warn; the step below fails the job
+          credential-preflight: enforce
+          postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
+          postman-access-token: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
+          github-token: ${{ github.token }}
+
+      - name: Run smoke and contract collections against the mock
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+          COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
+          MOCK_ENV: ${{ steps.onboard.outputs.mock-environment-uid }}
+        run: |
+          set -euo pipefail
+          test -n "$MOCK_ENV" || { echo "::error::No mock environment was created; see the onboarding log"; exit 1; }
+          curl -fsSL https://dl-cli.pstmn.io/install/unix.sh | sh
+          export PATH="$HOME/.postman/cli:$PATH"
+          postman login --with-api-key "$POSTMAN_API_KEY" >/dev/null
+          mkdir -p "$RUNNER_TEMP/junit"
+          status=0
+          for role in smoke contract; do
+            uid=$(jq -er --arg role "$role" '.[$role]' <<<"$COLLECTIONS")
+            postman collection run "$uid" -e "$MOCK_ENV" \
+              --env-var "postmanPrivateMockApiKey=$POSTMAN_API_KEY" \
+              --env-var "apiKey=mock-placeholder" \
+              --env-var "bearerToken=mock-placeholder" \
+              --reporters cli,junit \
+              --reporter-junit-export "$RUNNER_TEMP/junit/$role.xml" || status=1
+          done
+          exit "$status"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: postman-test-results
+          path: ${{ runner.temp }}/junit/*.xml
+          if-no-files-found: ignore
+
+      - name: Write summary
+        if: always()
+        env:
+          BOOTSTRAP: ${{ steps.onboard.outputs.bootstrap-outcome }}
+          FLOW: ${{ steps.onboard.outputs.smoke-flow-outcome }}
+          SYNC: ${{ steps.onboard.outputs.repo-sync-outcome }}
+          WORKSPACE: ${{ steps.onboard.outputs.workspace-url }}
+          SPEC: ${{ steps.onboard.outputs.spec-id }}
+          COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
+          ENVIRONMENTS: ${{ steps.onboard.outputs.environment-uids-json }}
+          MOCK: ${{ steps.onboard.outputs.mock-url }}
+          MONITOR: ${{ steps.onboard.outputs.monitor-id }}
+          BREAKING: ${{ steps.onboard.outputs.breaking-change-status }}
+          COMMIT: ${{ steps.onboard.outputs.commit-sha }}
+        run: |
+          {
+            echo "### $SERVICE"
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Bootstrap / smoke flow / repo sync | $BOOTSTRAP / $FLOW / $SYNC |"
+            echo "| Workspace | $WORKSPACE |"
+            echo "| Spec | $SPEC |"
+            echo "| Collections | \`$COLLECTIONS\` |"
+            echo "| Environments | \`$ENVIRONMENTS\` |"
+            echo "| Mock | $MOCK |"
+            echo "| Monitor | $MONITOR |"
+            echo "| Breaking-change check | $BREAKING |"
+            echo "| Artifact commit | $COMMIT |"
+          } >> "$GITHUB_STEP_SUMMARY"
