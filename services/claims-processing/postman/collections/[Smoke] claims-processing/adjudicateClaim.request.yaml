@@ -10,7 +10,7 @@ body:
   content: |-
     {
       "decision": "{{decision}}",
-      "approvedAmount": 7271.307450923836,
+      "approvedAmount": 7090.784661517349,
       "adjusterNotes": "string",
       "denialReason": "string",
       "isAutomated": false,
