@@ -3,7 +3,7 @@
 This repo takes an OpenAPI spec and produces a working Postman setup for the service: a workspace, the spec in Spec Hub, three collections (baseline, smoke, contract), environments, a mock server, and a copy of the collections committed back here.
 
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
-- **Second service, analysis only:** Loan Origination ([`docs/adaptation-loan-origination.md`](docs/adaptation-loan-origination.md))
+- **Second service, analysis only:** Loan Origination ([adaptation analysis and manual steps](#adaptation-analysis-onboarding-a-second-spec))
 
 > **Status:** onboarding runs end to end against a real Postman workspace, with a real API key. [Latest passing run](https://github.com/asaunders-toptal/demos/actions/runs/51679803554).
 >
@@ -27,7 +27,7 @@ gh run watch
 
 The run summary links the workspace and lists every ID created. Afterwards, `git pull` to get the exported collections.
 
-**To add a service:** give it its own repo with this workflow, unchanged, and a `services/<name>/` folder holding `openapi.yaml`, `service.json` and `postman/flow.yaml`. Postman links each repo to one workspace, so a second service in this repo would land in the claims workspace.
+**To add another service,** follow [the step-by-step guide](#adaptation-analysis-onboarding-a-second-spec).
 
 ## How it works
 
@@ -132,6 +132,233 @@ Still needed from the claims team:
 - a pipeline job to run the collections, since upstream only generates one for GitHub and Azure DevOps
 
 I have not run the GitLab path.
+
+## Adaptation analysis: onboarding a second spec
+
+The second service is **Loan Origination** ([provided spec](https://github.com/postman-cs/cse-case-study-exercise/blob/main/specs/loan-origination-api-openapi.yaml)). I chose it because it differs from claims in auth, infrastructure, file upload and asynchronous work.
+
+**Result:** against a mock, the workflow file does not change at all. You write two small files, `service.json` and `flow.yaml`. Testing the *real* loan service is a bigger step, because it needs certificates, tokens and network access from the platform team.
+
+> Loan Origination has not been onboarded live yet. The files below were tested offline with the pinned generator, this workflow's test step and the Postman CLI: 19 of 19 smoke and 242 of 242 contract checks passed against a local server returning the spec's examples.
+
+### How the two specs differ
+
+| | Claims (onboarded) | Loan Origination | Effect on onboarding |
+| --- | --- | --- | --- |
+| Auth in `securitySchemes` | API key or OAuth2 | JWT bearer | Different credential name in `service.json` |
+| Auth in the description | Same | JWT **and mutual TLS** | The generator cannot see mTLS |
+| Infrastructure | Lambda and ECS | ECS behind an ALB | Different network access |
+| CI/CD | GitLab CI | GitHub Actions | This workflow fits loan's real pipeline better |
+| Base path | `/v3` | `/v1` | Handled automatically |
+| File upload | None | `POST /applications/{applicationId}/documents` | Left out of smoke |
+| Asynchronous work | None declared | Underwriting returns `202` | Smoke confirms it was queued, not finished |
+| Operations | 7 | 7 | None |
+| Generator warnings | 25 | 15 | None; warnings do not stop a run |
+
+### What stays the same and what changes
+
+| Stays the same | Changes |
+| --- | --- |
+| `onboard-service.yml`, copied without edits | The repo: Postman links each repo to one workspace |
+| Order: bootstrap, smoke flow, repo sync, tests | `openapi.yaml` |
+| Three collections, mock, monitor, saved IDs | `service.json`: name, domain, URLs, credential name |
+| Breaking-change check, and no `prod` environment | `flow.yaml`: the smoke journey |
+
+### Where each value comes from
+
+Use this table to work out the two files for any spec.
+
+| Value | Where to look in the spec | Claims | Loan |
+| --- | --- | --- | --- |
+| `projectName` | Your choice; match the folder name | `claims-processing` | `loan-origination` |
+| `domainCode` | Your choice; prefixes the workspace name | `INS` | `LND` |
+| `baseUrl` | `servers`, leaving out production | `claims-api-dev.example.com/v3` | `lending-api-dev.example.com/v1` |
+| Credential name | First entry in `security`, then its type in `securitySchemes` | `apiKey` | `bearerToken` |
+| Create step | The `POST` that returns a new record | `fileClaim` | `createApplication` |
+| ID to extract | That operation's success response | `$.id` | `$.id` |
+| `fieldKey` | The `{name}` in later paths | `claimId` | `applicationId` |
+| Step order | Descriptions, and the service team | adjudicate, then settle | create, then underwrite |
+
+### Onboard it manually
+
+**Step 1. Create the repo and copy the workflow.** Run this from the folder that contains `demos`:
+
+```bash
+gh repo create loan-origination-demo --public --clone
+cd loan-origination-demo
+git config user.name "<your name>"
+git config user.email "<your GitHub noreply address>"
+mkdir -p .github/workflows services/loan-origination/postman
+cp ../demos/.github/workflows/onboard-service.yml .github/workflows/
+curl -fsSL -o services/loan-origination/openapi.yaml \
+  https://raw.githubusercontent.com/postman-cs/cse-case-study-exercise/main/specs/loan-origination-api-openapi.yaml
+```
+
+**Step 2. Create `services/loan-origination/service.json`.** Leave `bearerToken` empty; real values are supplied at run time, never saved here.
+
+```json
+{
+  "projectName": "loan-origination",
+  "domain": "lending",
+  "domainCode": "LND",
+  "specPath": "openapi.yaml",
+  "flowPath": "postman/flow.yaml",
+  "environments": [
+    {
+      "slug": "dev",
+      "values": [
+        { "key": "baseUrl", "value": "https://lending-api-dev.example.com/v1" },
+        { "key": "bearerToken", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    },
+    {
+      "slug": "staging",
+      "values": [
+        { "key": "baseUrl", "value": "https://lending-api-staging.example.com/v1" },
+        { "key": "bearerToken", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    }
+  ]
+}
+```
+
+**Step 3. Create `services/loan-origination/postman/flow.yaml`.** Each step names an `operationId` from the spec. `extract` saves a value from a response, and `bindings` passes it to a later step.
+
+```yaml
+spec:
+  fileName: openapi.yaml
+  title: Lending Platform API - Loan Origination Service
+  version: 1.4.0
+flows:
+  - name: loan-origination
+    type: smoke
+    steps:
+      - stepKey: health-check-1
+        operationId: healthCheck
+        bindings: []
+        extract: []
+      - stepKey: create-application-2
+        operationId: createApplication
+        bindings: []
+        extract:
+          # $.id, not $.underwritingResult.applicationId, which may not exist yet
+          - variable: createApplication.id
+            jsonPath: $.id
+      - stepKey: get-application-3
+        operationId: getApplication
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []
+      - stepKey: list-applications-4
+        operationId: listApplications
+        bindings: []
+        extract: []
+      - stepKey: trigger-underwriting-5
+        operationId: triggerUnderwriting
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []
+      - stepKey: list-documents-6
+        operationId: listDocuments
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []
+```
+
+The ID line needs a person. The auto-derived flow reads `$.underwritingResult.applicationId`, which may not exist until underwriting has run. On a stub loan service it failed 8 of 26 checks; this version passed all 19.
+
+**Step 4. Add the secrets.** Log in first, because the access token expires. The API key is prompted for, so it stays out of your shell history.
+
+```bash
+postman login
+gh secret set POSTMAN_API_KEY
+jq -r '.login._profiles[0].accessToken' ~/.postman/postmanrc | gh secret set POSTMAN_ACCESS_TOKEN
+```
+
+**Step 5. Push and run.**
+
+```bash
+git add .
+git commit -m "Onboard loan origination"
+git branch -M main
+git push -u origin main
+gh workflow run onboard-service.yml -f service=loan-origination
+gh run watch
+```
+
+If `gh workflow run` says the workflow was not found, wait a few seconds and repeat it. GitHub needs a moment to register a new workflow.
+
+**Step 6. Check the result in Postman,** not just the job status:
+
+- [ ] A new workspace named `[LND] loan-origination`
+- [ ] The spec in Spec Hub
+- [ ] Three collections: baseline, `[Smoke]` and `[Contract]`
+- [ ] `dev` and `staging` environments, each with an empty `bearerToken`
+- [ ] A commit from "Postman" in the repo adding `postman/` and `.postman/`
+- [ ] 19 smoke and 242 contract checks in the run log
+
+**Step 7. Run it again.** The workspace and collection IDs should stay the same.
+
+### If a run fails
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| Preflight rejects the API key | The secret is wrong or missing. Set it again. |
+| The onboard step fails on credentials | The access token expired. Repeat step 4. |
+| Assets appear in the claims workspace | It was run from the `demos` repo. Use a separate one. |
+| Tests return 401 | The API key belongs to a different Postman team than the access token. |
+| Tests return 404 | The `dev` `baseUrl` changed after the mock was created. |
+| The breaking-change check stops the run | If the change is intended, add `-f allow_breaking_changes=true`. |
+| The monitor fails in Postman | Expected: `example.com` addresses do not exist. |
+
+### What changes for the real loan service
+
+Everything above runs against a mock. Pointing the tests at a real environment means changing the workflow's test step and solving these:
+
+1. **Mutual TLS.** The spec requires it only in its description, so no generated check covers it. Calls would fail while connecting, before any test ran. The test step would need a client certificate, passed with `--ssl-client-cert` and `--ssl-client-key`, plus `--ssl-extra-ca-certs` for a private CA. First ask the lending team which callers need it.
+2. **Tokens.** JWTs expire, so the pipeline must request one just before the tests. The mock run sends a JWT-shaped placeholder, because the contract checks verify the token's format.
+3. **Network.** If the ALB is internal, GitHub-hosted runners and Postman's cloud monitors cannot reach it. That needs a self-hosted runner inside the network.
+4. **File upload.** The generated request has no file attached. It needs a small test document that the service will accept.
+5. **Underwriting.** A `202` means queued. Confirming the decision means checking the application repeatedly, which `flow.yaml` cannot do.
+6. **Test data.** Only one active application is allowed per applicant and product, and the example applicant is fixed. A second run would probably get a `409`, so tests need new applicants or a cleanup step.
+
+The generated checks have the same blind spots as for claims: no response schema marks fields as `required`, and six secured operations do not document a `401`.
+
+### What the platform team must provide for loans
+
+| Need | Blocks |
+| --- | --- |
+| Self-hosted runner that can reach the ALB | Any test against the real service |
+| Client certificate, key and CA for a test identity, and someone to rotate them | mTLS calls |
+| A way for the pipeline to get a JWT | Every authenticated call |
+| Confirmed dev and staging URLs | Real environments |
+| Test applicants, and approval to trigger underwriting in dev | Smoke. The health response lists a credit bureau dependency, so confirm dev does not call a live one. |
+
+None of these block onboarding against a mock, so that can happen while access requests are in progress.
+
+### Using a different spec
+
+Follow the same steps, after checking that:
+
+- [ ] It is OpenAPI 3.0 or 3.1, and every operation has an `operationId`
+- [ ] The first `security` entry is an API key or bearer token
+- [ ] Its examples match its own schemas
+- [ ] A create operation returns the new record's ID
+
+**Payment Refund,** the third provided spec, fails the second and third checks. Offline, 7 of its 208 contract checks failed. Six were missing credentials, because its first auth option needs a person to log in. One was an invalid example, where `full_refund` sets `amount` to `null`. Fix both before onboarding it.
 
 ## Validation
 
