@@ -1,6 +1,6 @@
 # Adapting the workflow for Loan Origination
 
-**Short version:** the workflow file stays the same apart from the test step, and the service needs its own folder. The real work is network access and mutual TLS, both of which depend on the platform team.
+**Short version:** onboarding against a mock needs no workflow changes, only a new repo and service folder. Testing the real service needs changes to the test step. The real work is network access and mutual TLS, both of which depend on the platform team.
 
 This is an analysis. Loan Origination has not been onboarded. The generator results below come from running the pinned upstream release offline on the provided spec.
 
@@ -24,9 +24,9 @@ The generator accepts the spec as it is, with one request for each of the 7 oper
 
 ## What changes
 
-### 1. Configuration
+### 1. Repo and configuration
 
-Add `services/loan-origination/` with the spec and a `service.json`:
+Use a separate repo, because Postman links each repo to one workspace. Add `services/loan-origination/` with the spec and a `service.json`:
 
 ```json
 {
@@ -60,7 +60,7 @@ The spec's description requires mTLS for service-to-service calls, but its `secu
 
 ### 3. A short-lived token
 
-JWTs expire, so the test step needs a token minted just before the run, not a stored secret. We need to know who issues it and how a pipeline can request one.
+JWTs expire, so the test step needs a token minted just before the run, not a stored secret. The contract checks also verify that the token is shaped like a JWT, so the test step sends a JWT-shaped placeholder to the mock. We need to know who issues real tokens and how a pipeline can request one.
 
 ### 4. Network access
 

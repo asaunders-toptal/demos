@@ -5,7 +5,7 @@ This repo takes an OpenAPI spec and produces a working Postman setup for the ser
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
 - **Second service, analysis only:** Loan Origination ([`docs/adaptation-loan-origination.md`](docs/adaptation-loan-origination.md))
 
-> **Status:** the workflow has been linted and its generated tests exercised offline. The live run against a Postman workspace is **not recorded yet**. See [Validation](#validation) for exactly what has and has not been proven.
+> **Status:** working end to end against a real Postman workspace. [The passing run](https://github.com/asaunders-toptal/demos/actions/runs/51679803554) reports 22 of 22 smoke checks and 243 of 243 contract checks, against a Postman mock. See [Validation](#validation).
 
 ## Run it
 
@@ -25,7 +25,7 @@ gh run watch
 
 The run summary links the workspace and lists every ID created. Afterwards, `git pull` to get the exported collections.
 
-**To add a service:** create `services/<name>/` with `openapi.yaml` and `service.json`, then run the workflow with that name. The workflow itself does not change.
+**To add a service:** give it its own repo with this workflow, unchanged, and a `services/<name>/` folder holding `openapi.yaml`, `service.json` and `postman/flow.yaml`. Postman links each repo to one workspace, so a second service in this repo would land in the claims workspace.
 
 ## How it works
 
@@ -39,7 +39,7 @@ service.json + openapi.yaml
 
 The first three stages are one upstream action, `postman-api-onboarding-action`, which passes each stage's IDs to the next.
 
-**On a rerun,** the committed `services/<name>/.postman/resources.yaml` tells the actions which workspace, spec and collections already exist, so they are updated rather than duplicated. If that file is lost, or its commit fails to push, the next run has no saved IDs to work from. Fix that before rerunning.
+**On a rerun,** the committed `services/<name>/.postman/resources.yaml` tells the actions which workspace, spec and collections already exist, so they are updated rather than duplicated. If its commit fails to push, fix that before rerunning, or the next run will not have the saved IDs.
 
 ## Decisions
 
@@ -48,7 +48,8 @@ The first three stages are one upstream action, `postman-api-onboarding-action`,
 | Call the upstream action directly, not the starter asset | The starter passes `spec-path` as `spec-url`, which must be an HTTPS URL. It also uses `@v0`, while the current release is v4.3.1. |
 | Pin actions to commit SHAs | Tags can move. The upstream docs still show `@v3`; v4 changed exported environments from JSON to YAML. |
 | Read the spec from the checkout, not a raw GitHub URL | It works in private repos and always matches the commit being run. |
-| One folder per service, one shared workflow | Differences between services are data in `service.json`, not copies of a workflow. |
+| Service details in a folder, not in the workflow | The same workflow file works for every service; only data changes. |
+| One repo per service | Postman allows one workspace per linked repo. |
 | Run our own test step | The built-in one only warns, so a job can be green while its tests fail. |
 | Test against a mock | The spec's hosts are `example.com` placeholders that do not resolve. |
 | Private mock | Upstream's onboarding action defaults to a public one, which is a poor default for insurance data shapes. |
@@ -91,7 +92,9 @@ To find out, I ran the generator from the pinned release on the claims spec and 
 | --- | --- |
 | As generated | 4 of 21 checks fail: it looks up a claim with the ID `"string"` |
 | Auto-derived flow (`flow-mode: auto`) | 7 of 25 checks fail: it reads the ID from `$.adjudication.claimId`, which a new claim does not have |
-| Our [`flow.yaml`](services/claims-processing/postman/flow.yaml) | All 22 pass: it uses `$.id` and approves the claim before settling it |
+| Our [`flow.yaml`](services/claims-processing/postman/flow.yaml) | All 22 pass: it uses `$.id` and approves the claim before settling it. See the note on amounts below. |
+
+**Amounts are random.** Postman generates new request amounts on every onboarding run, and the settlement can come out higher than the approved amount. The mock accepts that; a real service, like my stub, may reject it. Adding example amounts to the spec should make them stable.
 
 Still needed from the claims team:
 
@@ -130,32 +133,42 @@ I have not run the GitLab path.
 
 ## Validation
 
-**Done, offline:**
+**Confirmed by live runs:**
 
-- The workflow passes `actionlint`, and every upstream input and output it uses exists in v4.3.1.
-- The config-reading step runs correctly against `service.json`.
-- The pinned generator converts all three provided specs. Claims gives 7 operations and 25 warnings.
-- `flow.yaml` passes the upstream validator with no warnings.
-- The stub-server results above.
+- The workspace, spec, three collections, `dev` and `staging` environments, mock and monitor were created, and the repo was linked.
+- Smoke passes 22 of 22 checks and contract 243 of 243, against the Postman mock.
+- `postman/` and `.postman/` were committed to this repo by the workflow.
+- Reruns reused the same workspace, mock and monitor.
 
-**Not done yet, needs the live run:**
+**Confirmed offline:** the stub-server results above, and that the pinned generator accepts all three provided specs.
 
-- [ ] Workspace, Spec Hub entry, three collections, and `dev` and `staging` environments exist in Postman
-- [ ] Smoke and contract pass against the Postman mock
-- [ ] `postman/` and `.postman/` are committed to this repo
-- [ ] A second run updates the same workspace instead of creating another
+**Not tested:** any real claims service, the GitLab path, and a rerun with a breaking spec change.
 
-Check these in Postman itself, not just the job status. **The monitor's run is expected to fail**, because it targets `claims-api-dev.example.com`, which does not exist.
+**The monitor's run is expected to fail**, because it targets `claims-api-dev.example.com`, which does not exist.
+
+### Problems hit while building it
+
+Onboarding worked on the first run. Getting the tests to pass against the mock took four fixes:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Every call returned 401 | Private mocks authenticate with `x-api-key`, the same header the claims API uses, so the collection's own auth overwrote the mock's key | Send the mock key as the service key when the names match |
+| Every call returned 404 | The mock serves paths under `/v3`, but the generated mock environment leaves that out | Add the base path in the test step |
+| Filing a claim returned 409 | The mock can answer with any saved example, including errors | Ask for the success example with `x-mock-response-code`, on a temporary copy |
+| Smoke did not start | The Postman CLI has no JUnit output for collections run from a folder | Save smoke output as text |
+
+The first two also affect anyone using the generated "Mock" environment by hand in Postman.
 
 ## Trade-offs
 
 - **A mock is not the service.** Passing against it proves the pipeline and collections work, and nothing about the claims API.
+- **Reruns create small commits,** because of the random amounts and a content hash.
 - **Direct commits to the branch** keep the demo simple. A customer would more likely want a pull request.
-- **Manual trigger only.** Running on spec changes is the obvious next step, once the first run is proven.
+- **Manual trigger only.** Running on spec changes is the obvious next step,.
 - **The monitor cannot be turned off** through the onboarding action. Avoiding it means calling the lower-level actions separately.
 - **Collections are exported as YAML** (Postman's v3 format). They run with the Postman CLI, not Newman. If a reviewer needs JSON, export it from Postman.
 - **The smoke flow adds `claimId` to request bodies** as well as the URL, an upstream quirk. A service that rejects unknown fields would return an error.
 
 ## Use of AI
 
-Claude Code read the upstream actions and specs, wrote the workflow, `flow.yaml` and these documents, and ran the offline tests.
+Claude Code read the upstream actions and specs, wrote the workflow, `flow.yaml` and these documents, ran the offline tests, and started and debugged the live runs.
