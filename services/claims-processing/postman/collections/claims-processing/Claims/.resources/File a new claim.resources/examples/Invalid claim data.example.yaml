@@ -1,0 +1,42 @@
+$kind: http-example
+id: 404256ad-c374-45b0-8295-d722f5d026a0
+request:
+  url: "{{baseUrl}}/claims"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  body:
+    type: json
+    content: |-
+      {
+        "policyId": "pol_auto_12345",
+        "lineOfBusiness": "auto",
+        "incidentDate": "2026-02-15",
+        "description": "Rear-end collision at intersection",
+        "estimatedDamage": 8500,
+        "claimantContact": {
+          "name": "Jane Smith",
+          "phone": "+1-555-0123",
+          "email": "jane.smith@example.com"
+        }
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "code": "string",
+        "message": "string",
+        "details": {}
+      }
+order: 2000

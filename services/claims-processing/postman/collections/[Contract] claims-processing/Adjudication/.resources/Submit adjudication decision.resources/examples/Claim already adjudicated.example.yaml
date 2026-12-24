@@ -1,0 +1,30 @@
+$kind: http-example
+id: a6c59520-fca5-4cd2-b1ac-36b03982391e
+request:
+  url: "{{baseUrl}}/claims/:claimId/adjudicate"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "partial_approval",
+        "approvedAmount": 3086.007502861321,
+        "adjusterNotes": "string",
+        "denialReason": "string",
+        "isAutomated": false
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  body:
+    type: text
+    content: ""
+order: 3000

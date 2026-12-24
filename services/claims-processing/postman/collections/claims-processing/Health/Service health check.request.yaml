@@ -1,0 +1,11 @@
+$kind: http-request
+id: 69665225-b161-4727-9df1-125430e34cc2
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+examples: ./.resources/Service health check.resources/examples
+order: 1000

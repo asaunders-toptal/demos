@@ -1,0 +1,72 @@
+$kind: http-request
+id: b0f50f44-b4c9-4250-aa94-5c1f2ea47656
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "2026-02-15",
+      "description": "Rear-end collision at intersection",
+      "estimatedDamage": 8500,
+      "claimantContact": {
+        "name": "Jane Smith",
+        "phone": "+1-555-0123",
+        "email": "jane.smith@example.com"
+      }
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // [Smoke Flow] Auto-generated prerequest script for fileClaim
+      // No explicit prerequest bindings were defined for this step.
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      // [Smoke Flow] Auto-generated test script for fileClaim
+
+      pm.test('Status code is successful (2xx)', function () {
+        pm.response.to.be.success;
+      });
+
+      pm.test('Response time is acceptable', function () {
+        const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);
+        pm.expect(pm.response.responseTime).to.be.below(threshold);
+      });
+
+      pm.test('Response body is not empty', function () {
+        if (pm.response.code !== 204) {
+          pm.expect(pm.response.text().length).to.be.above(0);
+        }
+      });
+
+      function resolveJsonPath(root, jsonPath) {
+        if (!jsonPath || !jsonPath.startsWith('$.')) return undefined;
+        const segments = jsonPath.slice(2).replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean);
+        let cursor = root;
+        for (const segment of segments) {
+          if (cursor === null || cursor === undefined) return undefined;
+          cursor = cursor[segment];
+        }
+        return cursor;
+      }
+
+      let jsonBody;
+      try {
+        jsonBody = pm.response.json();
+      } catch {
+        jsonBody = undefined;
+      }
+
+      pm.test("Extract fileClaim.id", function () {
+        const value = resolveJsonPath(jsonBody, "$.id");
+        pm.expect(value, 'expected extracted value to exist').to.not.be.undefined;
+        pm.collectionVariables.set("fileClaim.id", typeof value === 'string' ? value : JSON.stringify(value));
+      });
+    language: text/javascript
+order: 2000

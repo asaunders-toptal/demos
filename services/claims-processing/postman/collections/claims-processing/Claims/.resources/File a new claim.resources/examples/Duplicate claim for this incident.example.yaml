@@ -1,0 +1,33 @@
+$kind: http-example
+id: ed5bc78c-ce06-4c21-94db-e7dbc4adb83b
+request:
+  url: "{{baseUrl}}/claims"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  body:
+    type: json
+    content: |-
+      {
+        "policyId": "pol_auto_12345",
+        "lineOfBusiness": "auto",
+        "incidentDate": "2026-02-15",
+        "description": "Rear-end collision at intersection",
+        "estimatedDamage": 8500,
+        "claimantContact": {
+          "name": "Jane Smith",
+          "phone": "+1-555-0123",
+          "email": "jane.smith@example.com"
+        }
+      }
+response:
+  statusCode: 409
+  statusText: Conflict
+  body:
+    type: text
+    content: ""
+order: 3000

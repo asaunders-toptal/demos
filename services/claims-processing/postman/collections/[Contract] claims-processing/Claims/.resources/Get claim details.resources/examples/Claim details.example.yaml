@@ -1,0 +1,53 @@
+$kind: http-example
+id: 5198ae39-a9de-4f4c-9aa8-3db29e85bee1
+request:
+  url: "{{baseUrl}}/claims/:claimId"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "id": "string",
+        "policyId": "string",
+        "lineOfBusiness": "string",
+        "status": "under_investigation",
+        "incidentDate": "1956-10-09",
+        "description": "string",
+        "estimatedDamage": 8668.456254526973,
+        "filedAt": "1947-08-09T17:05:36.434Z",
+        "updatedAt": "2018-10-02T17:08:22.359Z",
+        "assignedAdjuster": "string",
+        "adjudication": {
+          "claimId": "string",
+          "decision": "string",
+          "approvedAmount": 1726.4342564158142,
+          "adjudicatedAt": "1964-02-11T17:29:58.660Z",
+          "adjusterNotes": "string"
+        },
+        "settlement": {
+          "claimId": "string",
+          "amount": 5288.557272870094,
+          "paymentMethod": "string",
+          "status": "completed",
+          "initiatedAt": "1948-09-24T02:07:20.566Z",
+          "completedAt": "1995-05-06T15:33:37.335Z",
+          "referenceNumber": "string"
+        }
+      }
+order: 1000

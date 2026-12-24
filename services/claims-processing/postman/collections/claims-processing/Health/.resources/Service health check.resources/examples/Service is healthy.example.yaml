@@ -1,0 +1,28 @@
+$kind: http-example
+id: b1d69007-90f4-4395-a80b-dd1c2cb844c0
+request:
+  url: "{{baseUrl}}/health"
+  method: GET
+  headers:
+    - key: Accept
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "status": "unhealthy",
+        "version": "string",
+        "uptime": "string"
+      }
+order: 1000

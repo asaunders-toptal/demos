@@ -1,0 +1,55 @@
+$kind: collection
+id: 5ab15264-1dbf-5fab-b3c1-6401e67c2f9b
+description: |-
+  API for managing insurance claims from initial filing through adjudication
+  and settlement. Handles property, auto, and liability claims across
+  multiple lines of business.
+
+  **Authentication:**
+  - External integrations: OAuth 2.0 (Bearer token)
+  - Internal services: API key (X-API-Key header)
+
+  **Rate Limits:**
+  - Standard: 150 requests/minute
+  - File upload: 20 requests/minute
+
+  **Note:** This service runs on a mixed Lambda/ECS infrastructure and uses
+  GitLab CI for deployments. CI/CD integration patterns differ from the
+  Payments and Lending domains which use GitHub Actions.
+
+
+  Contact Support:
+   Name: Insurance Engineering Team
+   Email: insurance-engineering@example.com
+  x-pm-onboarding-content-receipt: {"schemaVersion":1,"algorithm":"sha256","digest":"ac6db8419329db746a0876fed84f197bcf331275e1cd25a3590f69197ddb4b6c"}
+variables:
+  baseUrl: https://claims-api.example.com/v3
+  baseUrl1: https://claims-api-staging.example.com/v3
+  baseUrl2: https://claims-api-dev.example.com/v3
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      // postman-enterprise-automation: private-mock-auth-root
+      var privateMockApiKey = pm.variables.get('postmanPrivateMockApiKey');
+      var privateMockHost = '';
+      try {
+        var privateMockUrl = pm.variables.replaceIn(pm.request.url.toString());
+        privateMockHost = new URL(privateMockUrl).hostname;
+      } catch (error) {
+        console.warn('Could not resolve the request URL for private mock authentication; x-api-key was not added.');
+      }
+      var isPrivateMockHost = /(^|\.)mock\.pstmn\.io$/i.test(privateMockHost);
+      if (isPrivateMockHost && privateMockApiKey) {
+        pm.request.headers.upsert({ key: 'x-api-key', value: privateMockApiKey });
+      } else if (isPrivateMockHost) {
+        console.warn('This mock server is private. Set the postmanPrivateMockApiKey variable to a Postman API key with access to it, or the request returns 401.');
+      }
+    language: text/javascript
+auth:
+  - id: 8e97fcf3-9c73-43eb-ab76-ddf7fbce8f52
+    type: apikey
+    name: apikey auth
+    credentials:
+      key: X-API-Key
+      value: "{{apiKey}}"
+      in: header

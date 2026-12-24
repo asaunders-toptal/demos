@@ -1,0 +1,43 @@
+$kind: http-request
+id: d5c1fc5d-7878-47cd-8dde-70293596ffc4
+url: "{{baseUrl}}/claims/{{claimId}}/settlement"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "paymentMethod": "wire",
+      "amount": 7609.280359907759,
+      "payeeName": "string",
+      "payeeAccountId": "string",
+      "claimId": "{{claimId}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // [Smoke Flow] Auto-generated prerequest script for processSettlement
+      pm.collectionVariables.set("claimId", pm.collectionVariables.get("fileClaim.id") || '');
+    language: text/javascript
+  - type: afterResponse
+    code: |
+      // [Smoke Flow] Auto-generated test script for processSettlement
+
+      pm.test('Status code is successful (2xx)', function () {
+        pm.response.to.be.success;
+      });
+
+      pm.test('Response time is acceptable', function () {
+        const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);
+        pm.expect(pm.response.responseTime).to.be.below(threshold);
+      });
+
+      pm.test('Response body is not empty', function () {
+        if (pm.response.code !== 204) {
+          pm.expect(pm.response.text().length).to.be.above(0);
+        }
+      });
+    language: text/javascript
+order: 6000

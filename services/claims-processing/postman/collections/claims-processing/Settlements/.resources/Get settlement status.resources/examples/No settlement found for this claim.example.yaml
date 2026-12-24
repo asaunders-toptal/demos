@@ -1,0 +1,21 @@
+$kind: http-example
+id: abc20e17-cd79-4ae2-82c2-8e082955cb5e
+request:
+  url: "{{baseUrl}}/claims/:claimId/settlement"
+  method: GET
+  headers:
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 2000

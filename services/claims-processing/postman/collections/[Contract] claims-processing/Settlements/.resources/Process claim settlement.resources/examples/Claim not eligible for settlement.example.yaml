@@ -1,0 +1,29 @@
+$kind: http-example
+id: 9d06d89d-7c71-4f0b-a3d7-1bd926b78fe8
+request:
+  url: "{{baseUrl}}/claims/:claimId/settlement"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: json
+    content: |-
+      {
+        "paymentMethod": "wire",
+        "amount": 1312.6719556748867,
+        "payeeName": "string",
+        "payeeAccountId": "string"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  body:
+    type: text
+    content: ""
+order: 2000

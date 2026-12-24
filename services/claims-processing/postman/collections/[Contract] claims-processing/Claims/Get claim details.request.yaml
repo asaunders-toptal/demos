@@ -1,0 +1,13 @@
+$kind: http-request
+id: ebcda032-7ae1-4132-aa54-ba7feb116260
+url: "{{baseUrl}}/claims/:claimId"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  claimId: string
+body:
+  type: text
+  content: ""
+examples: ./.resources/Get claim details.resources/examples
+order: 3000

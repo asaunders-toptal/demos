@@ -1,0 +1,32 @@
+$kind: http-request
+id: f37da624-1d16-4231-a0e4-ba050003cafa
+description: |
+  Creates a new insurance claim with incident details, policy reference,
+  and initial damage assessment. Triggers automated triage and routing.
+
+  **Business Rules:**
+  - Policy must be active and in good standing
+  - Claim must be filed within 90 days of incident date
+  - One claim per incident per policy (duplicates rejected)
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "2026-02-15",
+      "description": "Rear-end collision at intersection",
+      "estimatedDamage": 8500,
+      "claimantContact": {
+        "name": "Jane Smith",
+        "phone": "+1-555-0123",
+        "email": "jane.smith@example.com"
+      }
+    }
+examples: ./.resources/File a new claim.resources/examples
+order: 1000

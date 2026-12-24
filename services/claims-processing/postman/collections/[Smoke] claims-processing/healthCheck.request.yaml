@@ -1,0 +1,32 @@
+$kind: http-request
+id: 66dfea36-a65f-4a64-b4be-adab2676be4c
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: beforeRequest
+    code: |-
+      // [Smoke Flow] Auto-generated prerequest script for healthCheck
+      // No explicit prerequest bindings were defined for this step.
+    language: text/javascript
+  - type: afterResponse
+    code: |
+      // [Smoke Flow] Auto-generated test script for healthCheck
+
+      pm.test('Status code is successful (2xx)', function () {
+        pm.response.to.be.success;
+      });
+
+      pm.test('Response time is acceptable', function () {
+        const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);
+        pm.expect(pm.response.responseTime).to.be.below(threshold);
+      });
+
+      pm.test('Response body is not empty', function () {
+        if (pm.response.code !== 204) {
+          pm.expect(pm.response.text().length).to.be.above(0);
+        }
+      });
+    language: text/javascript
+order: 1000

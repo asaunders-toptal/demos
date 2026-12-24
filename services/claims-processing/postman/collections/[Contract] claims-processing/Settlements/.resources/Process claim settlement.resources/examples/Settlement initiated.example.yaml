@@ -1,0 +1,42 @@
+$kind: http-example
+id: 31e84899-1955-4b0f-ae72-55847b3df184
+request:
+  url: "{{baseUrl}}/claims/:claimId/settlement"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: json
+    content: |-
+      {
+        "paymentMethod": "wire",
+        "amount": 1312.6719556748867,
+        "payeeName": "string",
+        "payeeAccountId": "string"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "claimId": "string",
+        "amount": 7622.2369354218245,
+        "paymentMethod": "string",
+        "status": "processing",
+        "initiatedAt": "1982-01-23T04:52:02.361Z",
+        "completedAt": "1948-08-22T07:40:11.931Z",
+        "referenceNumber": "string"
+      }
+order: 1000

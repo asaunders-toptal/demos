@@ -1,0 +1,13 @@
+version: 2
+workspace:
+  id: d52ee756-0ae5-499c-a91a-0f764906c98e
+canonical:
+  collections:
+    ../postman/collections/claims-processing: 61053207-55167fb0-0fc5-5d58-b6cc-5ce4eb13a4b2
+    ../postman/collections/[Smoke] claims-processing: 61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b
+    ../postman/collections/[Contract] claims-processing: 61053207-4ff2399c-d8d9-5768-a64b-25236ee86197
+  environments:
+    ../postman/environments/claims-processing - dev.environment.yaml: 61053207-6bcc594b-5f10-401e-8734-a6b3c354db7e
+    ../postman/environments/claims-processing - staging.environment.yaml: 61053207-cfa5543e-420c-44ce-bf88-a355457e582f
+  specs:
+    ../openapi.yaml: 2c88480b-3d5f-4dcf-9d88-2ddfaf778a62

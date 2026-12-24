@@ -1,0 +1,30 @@
+$kind: http-example
+id: f5f17fc0-0d68-49b2-827a-86a13cefa07b
+request:
+  url: "{{baseUrl}}/claims/:claimId/adjudicate"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: X-API-Key
+      value: <API Key>
+      description: "Added as a part of security scheme: apikey"
+  pathVariables:
+    claimId: string
+  body:
+    type: json
+    content: |-
+      {
+        "decision": "partial_approval",
+        "approvedAmount": 3086.007502861321,
+        "adjusterNotes": "string",
+        "denialReason": "string",
+        "isAutomated": false
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  body:
+    type: text
+    content: ""
+order: 2000

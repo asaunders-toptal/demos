@@ -1,0 +1,21 @@
+$kind: http-request
+id: 673968cd-7130-4f41-9fdd-64d9868c3d27
+description: Initiates payment processing for an approved claim.
+url: "{{baseUrl}}/claims/:claimId/settlement"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  claimId: string
+body:
+  type: json
+  content: |-
+    {
+      "paymentMethod": "wire",
+      "amount": 1312.6719556748867,
+      "payeeName": "string",
+      "payeeAccountId": "string"
+    }
+examples: ./.resources/Process claim settlement.resources/examples
+order: 1000

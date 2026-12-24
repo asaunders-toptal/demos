@@ -1,0 +1,24 @@
+$kind: http-request
+id: 01d16114-8f5f-4faf-bd5a-3b8bc40e2427
+description: |
+  Records the adjudication decision for a claim. Can be an automated
+  decision from the rules engine or a manual decision from an adjuster.
+url: "{{baseUrl}}/claims/:claimId/adjudicate"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+pathVariables:
+  claimId: string
+body:
+  type: json
+  content: |-
+    {
+      "decision": "partial_approval",
+      "approvedAmount": 3086.007502861321,
+      "adjusterNotes": "string",
+      "denialReason": "string",
+      "isAutomated": false
+    }
+examples: ./.resources/Submit adjudication decision.resources/examples
+order: 1000

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "collections": [
+    {
+      "role": "baseline",
+      "collectionPath": "postman/collections/claims-processing",
+      "cloudId": "61053207-55167fb0-0fc5-5d58-b6cc-5ce4eb13a4b2",
+      "payloadDigest": "8808f45f1de1e31729c2f777bba510748186415cf4081f068bb718cfb6035389",
+      "artifactDigest": "913701ded39587a9ec736d0304ab60007e61bdd45def5da996410b25cf25f2be"
+    },
+    {
+      "role": "smoke",
+      "collectionPath": "postman/collections/[Smoke] claims-processing",
+      "cloudId": "61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b",
+      "payloadDigest": "ac6db8419329db746a0876fed84f197bcf331275e1cd25a3590f69197ddb4b6c",
+      "artifactDigest": "7c1f3ccb0b83b9fff3890308f9f694fcc7801cc0c42116a1c46ece95d5836512"
+    },
+    {
+      "role": "contract",
+      "collectionPath": "postman/collections/[Contract] claims-processing",
+      "cloudId": "61053207-4ff2399c-d8d9-5768-a64b-25236ee86197",
+      "payloadDigest": "8e17a22870b1448638b3b4e791457da2ac1c924a104302ee712138e1f33993a7",
+      "artifactDigest": "a62a2a8da6d35d8619df10e1edb0885816a7f2ae7e31db1c1799b0d658cd7140"
+    }
+  ]
+}

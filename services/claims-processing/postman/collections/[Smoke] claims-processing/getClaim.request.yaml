@@ -1,0 +1,32 @@
+$kind: http-request
+id: f448a4ac-73b6-46b9-8a9e-1c41e910b3ac
+url: "{{baseUrl}}/claims/{{claimId}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: beforeRequest
+    code: |-
+      // [Smoke Flow] Auto-generated prerequest script for getClaim
+      pm.collectionVariables.set("claimId", pm.collectionVariables.get("fileClaim.id") || '');
+    language: text/javascript
+  - type: afterResponse
+    code: |
+      // [Smoke Flow] Auto-generated test script for getClaim
+
+      pm.test('Status code is successful (2xx)', function () {
+        pm.response.to.be.success;
+      });
+
+      pm.test('Response time is acceptable', function () {
+        const threshold = parseInt(pm.environment.get('RESPONSE_TIME_THRESHOLD') || '2000', 10);
+        pm.expect(pm.response.responseTime).to.be.below(threshold);
+      });
+
+      pm.test('Response body is not empty', function () {
+        if (pm.response.code !== 204) {
+          pm.expect(pm.response.text().length).to.be.above(0);
+        }
+      });
+    language: text/javascript
+order: 3000
