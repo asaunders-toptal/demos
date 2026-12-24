@@ -9,8 +9,8 @@ body:
   type: json
   content: |-
     {
-      "paymentMethod": "wire",
-      "amount": 7609.280359907759,
+      "paymentMethod": "check",
+      "amount": 4229.214834285103,
       "payeeName": "string",
       "payeeAccountId": "string",
       "claimId": "{{claimId}}"
