@@ -9,8 +9,8 @@ body:
   type: json
   content: |-
     {
-      "paymentMethod": "ach",
-      "amount": 6538.689990819377,
+      "paymentMethod": "check",
+      "amount": 2017.0857530496987,
       "payeeName": "string",
       "payeeAccountId": "string",
       "claimId": "{{claimId}}"
