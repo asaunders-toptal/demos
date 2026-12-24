@@ -1,0 +1,49 @@
+{
+  "projectName": "loan-origination",
+  "domain": "lending",
+  "domainCode": "LND",
+  "specPath": "openapi.yaml",
+  "flowPath": "postman/flow.yaml",
+  "environments": [
+    {
+      "slug": "dev",
+      "values": [
+        { "key": "baseUrl", "value": "https://lending-api-dev.example.com/v1" },
+        { "key": "bearerToken", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    },
+    {
+      "slug": "staging",
+      "values": [
+        { "key": "baseUrl", "value": "https://lending-api-staging.example.com/v1" },
+        { "key": "bearerToken", "value": "", "type": "secret" },
+        { "key": "CI", "value": "false" },
+        { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
+      ]
+    }
+  ],
+  "test": {
+    "start": "exec node app/server.mjs",
+    "baseUrl": "http://127.0.0.1:18080/v1",
+    "environment": "dev",
+    "rules": "tests/[Rules] loan-origination",
+    "uploads": {
+      "uploadDocument": { "file": "tests/fixtures/income.txt" }
+    },
+    "contractRecord": {
+      "operationId": "createApplication",
+      "pathVariable": "applicationId",
+      "idField": "id",
+      "body": {
+        "applicantId": "app_1111111111",
+        "productType": "auto_loan",
+        "requestedAmount": 18000,
+        "termMonths": 48,
+        "annualIncome": 60000,
+        "employmentStatus": "full_time"
+      }
+    }
+  }
+}

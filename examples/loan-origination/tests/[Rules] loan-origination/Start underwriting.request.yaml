@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/applications/{{applicationId}}/underwriting"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "includeManualReview": false }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 202', () => pm.response.to.have.status(202));
+      pm.test('is running, not finished', () => pm.expect(pm.response.json().status).to.eql('in_progress'));
+    language: text/javascript
+order: 7000

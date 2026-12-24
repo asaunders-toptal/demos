@@ -23,5 +23,27 @@
         { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
       ]
     }
-  ]
+  ],
+  "test": {
+    "start": "exec node app/server.mjs",
+    "baseUrl": "http://127.0.0.1:18080/v3",
+    "environment": "dev",
+    "rules": "tests/[Rules] claims-processing",
+    "requestData": {
+      "fileClaim": { "incidentDate": "@today-10" },
+      "adjudicateClaim": { "decision": "approved", "approvedAmount": 5000 },
+      "processSettlement": { "amount": 4500 }
+    },
+    "contractRecord": {
+      "operationId": "fileClaim",
+      "pathVariable": "claimId",
+      "idField": "id",
+      "body": {
+        "policyId": "pol_home_67890",
+        "lineOfBusiness": "property",
+        "incidentDate": "@today-20",
+        "description": "Kitchen water damage"
+      }
+    }
+  }
 }

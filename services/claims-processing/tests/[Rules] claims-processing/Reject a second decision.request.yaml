@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{claimId}}/adjudicate"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "decision": "denied", "approvedAmount": 0 }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 409', () => pm.response.to.have.status(409));
+      pm.test('error code is ALREADY_ADJUDICATED', () => pm.expect(pm.response.json().code).to.eql('ALREADY_ADJUDICATED'));
+    language: text/javascript
+order: 9000

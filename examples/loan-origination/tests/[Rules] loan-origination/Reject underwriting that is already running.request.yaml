@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/applications/{{applicationId}}/underwriting"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "includeManualReview": false }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 409', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 8000

@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "{{recentDate}}",
+      "description": "Rules check"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 409', () => pm.response.to.have.status(409));
+      pm.test('error code is DUPLICATE_CLAIM', () => pm.expect(pm.response.json().code).to.eql('DUPLICATE_CLAIM'));
+    language: text/javascript
+order: 4000

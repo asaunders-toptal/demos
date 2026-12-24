@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "{{oldDate}}",
+      "description": "Rules check"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 400', () => pm.response.to.have.status(400));
+      pm.test('says why', () => pm.expect(pm.response.json().message).to.include('90 days'));
+    language: text/javascript
+order: 5000

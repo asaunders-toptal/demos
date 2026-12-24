@@ -1,0 +1,12 @@
+$kind: collection
+description: |-
+  Hand-written checks for rules the spec states only in prose, which the
+  generated collections cannot cover. Run them in order, on a fresh service.
+variables:
+  baseUrl: http://127.0.0.1:18080/v3
+auth:
+  type: apikey
+  credentials:
+    key: X-API-Key
+    value: "{{apiKey}}"
+    in: header

@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{claimId}}/settlement"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "paymentMethod": "ach", "amount": 1000 }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 201', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('claimId', 'amount', 'status', 'referenceNumber'));
+      pm.test('pays the requested amount', () => pm.expect(body.amount).to.eql(1000));
+    language: text/javascript
+order: 11000

@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "{{recentDate}}",
+      "description": "Rules check"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+      pm.collectionVariables.set('recentDate', day(5));
+      pm.collectionVariables.set('oldDate', day(120));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('returns 201', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('id', 'policyId', 'status', 'incidentDate', 'filedAt'));
+      pm.test('starts as filed', () => pm.expect(body.status).to.eql('filed'));
+      pm.collectionVariables.set('claimId', body.id);
+    language: text/javascript
+order: 3000

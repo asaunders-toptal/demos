@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{claimId}}/adjudicate"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "decision": "approved", "approvedAmount": 1000 }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 200', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('claimId', 'decision', 'approvedAmount', 'adjudicatedAt'));
+      pm.test('is for this claim', () => pm.expect(body.claimId).to.eql(pm.collectionVariables.get('claimId')));
+    language: text/javascript
+order: 8000

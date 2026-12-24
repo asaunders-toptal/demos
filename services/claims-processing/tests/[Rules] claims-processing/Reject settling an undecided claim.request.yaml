@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{claimId}}/settlement"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "paymentMethod": "ach", "amount": 100 }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 400', () => pm.response.to.have.status(400));
+      pm.test('error code is NOT_ELIGIBLE', () => pm.expect(pm.response.json().code).to.eql('NOT_ELIGIBLE'));
+    language: text/javascript
+order: 7000

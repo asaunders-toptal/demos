@@ -1,0 +1,1 @@
+Sample income statement for automated tests. Contains no real data.

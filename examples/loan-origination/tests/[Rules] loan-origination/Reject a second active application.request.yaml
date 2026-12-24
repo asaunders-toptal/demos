@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/applications"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "applicantId": "app_9876543210",
+      "productType": "personal_loan",
+      "requestedAmount": 25000,
+      "termMonths": 36,
+      "annualIncome": 85000,
+      "employmentStatus": "full_time"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 409', () => pm.response.to.have.status(409));
+      pm.test('error code is DUPLICATE_APPLICATION', () => pm.expect(pm.response.json().code).to.eql('DUPLICATE_APPLICATION'));
+    language: text/javascript
+order: 6000

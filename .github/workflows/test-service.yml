@@ -1,0 +1,102 @@
+name: Test services
+
+# Runs every onboarded service's Postman collections against a running API.
+# A service is included once it has a "test" block in service.json and its
+# collections have been exported by the onboarding workflow.
+on:
+  push:
+    branches: [main]
+    paths: ['services/**', 'scripts/**', '.github/workflows/test-service.yml']
+  pull_request:
+    paths: ['services/**', 'scripts/**', '.github/workflows/test-service.yml']
+  schedule:
+    - cron: '17 6 * * 1-5'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      service:
+        description: Test only this service
+        type: string
+        default: ''
+      ref:
+        description: Branch to test
+        type: string
+        default: ''
+    secrets:
+      POSTMAN_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.ref }}
+      - name: List testable services
+        id: list
+        env:
+          ONLY: ${{ inputs.service }}
+        run: |
+          set -euo pipefail
+          found=()
+          for cfg in services/*/service.json; do
+            dir=$(dirname "$cfg"); name=$(basename "$dir")
+            if [ -n "$ONLY" ] && [ "$name" != "$ONLY" ]; then continue; fi
+            if ! jq -e '.test' "$cfg" >/dev/null; then
+              echo "::warning::$name has no \"test\" block in service.json, so nothing was tested"; continue
+            fi
+            if [ ! -d "$dir/postman/collections" ]; then
+              echo "::warning::$name has not been onboarded yet, so nothing was tested"; continue
+            fi
+            found+=("$name")
+          done
+          echo "services=$(jq -nc '$ARGS.positional' --args "${found[@]}")" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: discover
+    if: needs.discover.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.discover.outputs.services) }}
+    name: test (${{ matrix.service }})
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install Postman CLI
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://dl-cli.pstmn.io/install/unix.sh | sh
+          echo "$HOME/.postman/cli" >> "$GITHUB_PATH"
+          # Pull requests from forks get no secrets. They still run every check,
+          # but cannot report results to Postman.
+          if [ -n "$POSTMAN_API_KEY" ]; then
+            "$HOME/.postman/cli/postman" login --with-api-key "$POSTMAN_API_KEY" >/dev/null
+            echo "REPORT_FLAG=" >> "$GITHUB_ENV"
+          else
+            echo "REPORT_FLAG=--no-report" >> "$GITHUB_ENV"
+          fi
+      - name: Run smoke, contract and rules collections
+        env:
+          SERVICE: ${{ matrix.service }}
+          RESULTS_DIR: ${{ runner.temp }}/results
+        run: node scripts/test-service.mjs "$SERVICE" $REPORT_FLAG
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: test-results-${{ matrix.service }}
+          path: ${{ runner.temp }}/results/
+          if-no-files-found: ignore

@@ -1,0 +1,10 @@
+$kind: collection
+description: |-
+  Hand-written checks for rules the spec states only in prose, and for the
+  asynchronous result that a smoke flow cannot wait for. Run them in order.
+variables:
+  baseUrl: http://127.0.0.1:18080/v1
+auth:
+  type: bearer
+  credentials:
+    token: "{{bearerToken}}"

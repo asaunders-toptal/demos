@@ -1,0 +1,47 @@
+spec:
+  fileName: openapi.yaml
+  title: Lending Platform API - Loan Origination Service
+  version: 1.4.0
+flows:
+  - name: loan-origination
+    type: smoke
+    steps:
+      - stepKey: health-check-1
+        operationId: healthCheck
+        bindings: []
+        extract: []
+      - stepKey: create-application-2
+        operationId: createApplication
+        bindings: []
+        extract:
+          # $.id, not $.underwritingResult.applicationId, which may not exist yet
+          - variable: createApplication.id
+            jsonPath: $.id
+      - stepKey: get-application-3
+        operationId: getApplication
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []
+      - stepKey: list-applications-4
+        operationId: listApplications
+        bindings: []
+        extract: []
+      - stepKey: trigger-underwriting-5
+        operationId: triggerUnderwriting
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []
+      - stepKey: list-documents-6
+        operationId: listDocuments
+        bindings:
+          - fieldKey: applicationId
+            source: prior_output
+            sourceStepKey: create-application-2
+            variable: createApplication.id
+        extract: []

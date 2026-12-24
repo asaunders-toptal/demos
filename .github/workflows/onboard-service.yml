@@ -68,6 +68,35 @@ jobs:
             echo "environments=$(jq -ec '.environments' "$cfg")"
           } >> "$GITHUB_OUTPUT"
 
+      # The API Catalog files a service under system environments (Dev, Staging).
+      # Match them to this service's environments by name. This needs an
+      # Enterprise plan; without one, onboarding continues and the summary says so.
+      - name: Match API Catalog system environments
+        id: catalog
+        env:
+          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
+          ENVIRONMENTS: ${{ steps.config.outputs.environments }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/system-environments.json"
+          code=$(curl -sS -o "$body" -w '%{http_code}' -H "X-Api-Key: $POSTMAN_API_KEY" \
+            'https://api.getpostman.com/api-catalog/system-environments?limit=100')
+          map='{}'
+          if [ "$code" = 200 ]; then
+            map=$(jq -c --argjson envs "$ENVIRONMENTS" '
+              {dev: ["dev", "development"], staging: ["staging", "stage"], test: ["test", "qa"]} as $names
+              | [.data[] | select(.isProduction != true)] as $system
+              | reduce $envs[].slug as $slug ({};
+                  ([$system[] | select((.name | ascii_downcase) as $n | ($names[$slug] // [$slug]) | index($n))][0].id) as $id
+                  | if $id then .[$slug] = $id else . end)' "$body")
+            status="matched $(jq length <<<"$map") of $(jq length <<<"$ENVIRONMENTS") environments"
+            if [ "$map" = '{}' ]; then echo "::warning::No API Catalog system environment is named like this service's environments. Create Development and Staging in the API Catalog, then rerun."; fi
+          else
+            status="not available (HTTP $code): $(jq -r '.detail // "no detail"' "$body" 2>/dev/null || echo 'no detail')"
+            echo "::warning::API Catalog $status"
+          fi
+          { echo "map=$map"; echo "status=$status"; } >> "$GITHUB_OUTPUT"
+
       - name: Onboard (bootstrap, smoke flow, repo sync)
         id: onboard
         uses: postman-cs/postman-api-onboarding-action@b594d88ccf7e1a1718b6efddf42f7444e95cba44 # v4.3.1
@@ -80,77 +109,17 @@ jobs:
           environments-json: ${{ steps.config.outputs.environments }}
           flow-path: ${{ steps.config.outputs.flow-path }}
           flow-mode: ${{ steps.config.outputs.flow-path != '' && 'curated' || '' }}
+          system-env-map-json: ${{ steps.catalog.outputs.map }}
           folder-strategy: Tags
           breaking-change-mode: ${{ inputs.allow_breaking_changes && 'off' || 'previous-spec' }}
           mock-visibility: private
           mock-environment-enabled: 'true'
           generate-ci-workflow: 'false'
-          skip-built-in-tests: 'true' # they only warn; the step below fails the job
+          skip-built-in-tests: 'true' # they only warn; the test job below fails the run
           credential-preflight: enforce
           postman-api-key: ${{ secrets.POSTMAN_API_KEY }}
           postman-access-token: ${{ secrets.POSTMAN_ACCESS_TOKEN }}
           github-token: ${{ github.token }}
-
-      - name: Run smoke and contract collections against the mock
-        env:
-          POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
-          COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
-          MOCK_ENV: ${{ steps.onboard.outputs.mock-environment-uid }}
-          MOCK_URL: ${{ steps.onboard.outputs.mock-url }}
-          ENVIRONMENTS: ${{ steps.config.outputs.environments }}
-          PROJECT: ${{ steps.config.outputs.project-name }}
-          SPEC: services/${{ inputs.service }}/${{ steps.config.outputs.spec-path }}
-        run: |
-          set -euo pipefail
-          test -n "$MOCK_ENV" || { echo "::error::No mock environment was created; see the onboarding log"; exit 1; }
-          curl -fsSL https://dl-cli.pstmn.io/install/unix.sh | sh
-          export PATH="$HOME/.postman/cli:$PATH"
-          postman login --with-api-key "$POSTMAN_API_KEY" >/dev/null
-          mkdir -p "$RUNNER_TEMP/results"
-          # Private Postman mocks authenticate with x-api-key. If the service's own
-          # scheme uses that header, collection auth overwrites the mock key, so
-          # send the mock key there too. These runs only reach Postman's mock host.
-          api_key=mock-placeholder
-          schemes=$(yq '.components.securitySchemes[] | select(.type == "apiKey" and .in == "header") | .name' "$SPEC")
-          if grep -qix 'x-api-key' <<<"$schemes"; then api_key=$POSTMAN_API_KEY; fi
-          # Specs that declare bearerFormat JWT check the token's shape.
-          b64() { printf %s "$1" | basenc --base64url -w0 | tr -d =; }
-          jwt="$(b64 '{"alg":"HS256","typ":"JWT"}').$(b64 '{"sub":"mock"}').$(b64 placeholder)"
-          # The mock is bound to the dev environment (or the first one) and serves
-          # paths under that base URL's path, for example /v3/health.
-          base_path=$(jq -r '(map(select(.slug == "dev")) + .)[0].values[]
-            | select(.key == "baseUrl").value | sub("^https?://[^/]+"; "") | sub("/$"; "")' <<<"$ENVIRONMENTS")
-          # A mock may answer with any saved example, including errors. Smoke needs
-          # the success path, so ask for each operation's 2xx example. This edits a
-          # temporary copy; the collection in Postman and in the repo is unchanged.
-          smoke="$RUNNER_TEMP/smoke"
-          cp -r "services/$SERVICE/postman/collections/[Smoke] $PROJECT" "$smoke"
-          while IFS= read -r -d '' file; do
-            op=$(basename "$file" .request.yaml)
-            code=$(OP="$op" yq '.paths[][] | select(tag == "!!map" and .operationId == strenv(OP)) | .responses | keys | .[]' "$SPEC" | grep -m1 '^2' || true)
-            if [ -n "$code" ]; then CODE="$code" yq -i '.headers."x-mock-response-code" = strenv(CODE)' "$file"; fi
-          done < <(find "$smoke" -name '*.request.yaml' -print0)
-          contract=$(jq -er '.contract' <<<"$COLLECTIONS")
-          args=(-e "$MOCK_ENV"
-            --env-var "baseUrl=$MOCK_URL$base_path"
-            --env-var "postmanPrivateMockApiKey=$POSTMAN_API_KEY"
-            --env-var "apiKey=$api_key"
-            --env-var "bearerToken=$jwt")
-          status=0
-          # Collections run from a folder support only the cli reporter.
-          postman collection run "$smoke" "${args[@]}" --reporters cli \
-            | tee "$RUNNER_TEMP/results/smoke.txt" || status=1
-          postman collection run "$contract" "${args[@]}" --reporters cli,junit \
-            --reporter-junit-export "$RUNNER_TEMP/results/contract.xml" || status=1
-          exit "$status"
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: postman-test-results
-          path: ${{ runner.temp }}/results/
-          if-no-files-found: ignore
 
       - name: Write summary
         if: always()
@@ -166,6 +135,7 @@ jobs:
           MONITOR: ${{ steps.onboard.outputs.monitor-id }}
           BREAKING: ${{ steps.onboard.outputs.breaking-change-status }}
           COMMIT: ${{ steps.onboard.outputs.commit-sha }}
+          CATALOG: ${{ steps.catalog.outputs.status }}
         run: |
           {
             echo "### $SERVICE"
@@ -180,4 +150,15 @@ jobs:
             echo "| Monitor | $MONITOR |"
             echo "| Breaking-change check | $BREAKING |"
             echo "| Artifact commit | $COMMIT |"
+            echo "| API Catalog system environments | $CATALOG |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Tests run against a real API process, never against the Postman mock.
+  test:
+    needs: onboard
+    uses: ./.github/workflows/test-service.yml
+    with:
+      service: ${{ inputs.service }}
+      ref: ${{ github.ref_name }} # includes the collections committed above
+    secrets:
+      POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
