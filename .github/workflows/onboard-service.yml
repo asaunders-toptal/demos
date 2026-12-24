@@ -96,6 +96,8 @@ jobs:
           POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
           COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
           MOCK_ENV: ${{ steps.onboard.outputs.mock-environment-uid }}
+          MOCK_URL: ${{ steps.onboard.outputs.mock-url }}
+          ENVIRONMENTS: ${{ steps.config.outputs.environments }}
           SPEC: services/${{ inputs.service }}/${{ steps.config.outputs.spec-path }}
         run: |
           set -euo pipefail
@@ -110,13 +112,21 @@ jobs:
           api_key=mock-placeholder
           schemes=$(yq '.components.securitySchemes[] | select(.type == "apiKey" and .in == "header") | .name' "$SPEC")
           if grep -qix 'x-api-key' <<<"$schemes"; then api_key=$POSTMAN_API_KEY; fi
+          # Specs that declare bearerFormat JWT check the token's shape.
+          b64() { printf %s "$1" | basenc --base64url -w0 | tr -d =; }
+          jwt="$(b64 '{"alg":"HS256","typ":"JWT"}').$(b64 '{"sub":"mock"}').$(b64 placeholder)"
+          # The mock is bound to the dev environment (or the first one) and serves
+          # paths under that base URL's path, for example /v3/health.
+          base_path=$(jq -r '(map(select(.slug == "dev")) + .)[0].values[]
+            | select(.key == "baseUrl").value | sub("^https?://[^/]+"; "") | sub("/$"; "")' <<<"$ENVIRONMENTS")
           status=0
           for role in smoke contract; do
             uid=$(jq -er --arg role "$role" '.[$role]' <<<"$COLLECTIONS")
             postman collection run "$uid" -e "$MOCK_ENV" \
+              --env-var "baseUrl=$MOCK_URL$base_path" \
               --env-var "postmanPrivateMockApiKey=$POSTMAN_API_KEY" \
               --env-var "apiKey=$api_key" \
-              --env-var "bearerToken=mock-placeholder" \
+              --env-var "bearerToken=$jwt" \
               --reporters cli,junit \
               --reporter-junit-export "$RUNNER_TEMP/junit/$role.xml" || status=1
           done
