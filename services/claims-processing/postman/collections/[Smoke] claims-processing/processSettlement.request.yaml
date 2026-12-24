@@ -10,7 +10,7 @@ body:
   content: |-
     {
       "paymentMethod": "ach",
-      "amount": 2245.333797806045,
+      "amount": 6538.689990819377,
       "payeeName": "string",
       "payeeAccountId": "string",
       "claimId": "{{claimId}}"
