@@ -79,11 +79,10 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://dl-cli.pstmn.io/install/unix.sh | sh
-          echo "$HOME/.postman/cli" >> "$GITHUB_PATH"
           # Pull requests from forks get no secrets. They still run every check,
           # but cannot report results to Postman.
           if [ -n "$POSTMAN_API_KEY" ]; then
-            "$HOME/.postman/cli/postman" login --with-api-key "$POSTMAN_API_KEY" >/dev/null
+            postman login --with-api-key "$POSTMAN_API_KEY" >/dev/null
             echo "REPORT_FLAG=" >> "$GITHUB_ENV"
           else
             echo "REPORT_FLAG=--no-report" >> "$GITHUB_ENV"
