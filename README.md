@@ -5,13 +5,16 @@ This repo takes an OpenAPI spec and produces a working Postman setup for the ser
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
 - **Second service, analysis only:** Loan Origination ([adaptation analysis and manual steps](#adaptation-analysis-onboarding-a-second-spec))
 
-> **Status:** onboarding runs end to end against a real Postman workspace, with a real API key. [Latest passing run](https://github.com/asaunders-toptal/demos/actions/runs/51679803554).
+> **Status:** the whole workflow runs live against a real Postman workspace with a real API key, then tests a running API over HTTP. [Latest full run](https://github.com/asaunders-toptal/demos/actions/runs/51684268994).
 >
-> **What is and is not real:** every Postman asset is created by live Postman API calls. The claims service itself does not exist (the spec uses `example.com`), so the generated tests run against a Postman mock server that returns examples built from the spec. Those results check the wiring. They are not evidence about a claims API.
+> **What is real, and what is not:**
+> - **Real:** every Postman asset, every API response the tests check, and every result. No test runs against a mock.
+> - **Stand-in:** the customer's claims service is not available (its spec uses `example.com`), so [`app/server.mjs`](services/claims-processing/app/server.mjs) is my own implementation of the spec, with state, authentication and business rules. It shows that the tests work. It says nothing about the customer's code.
+> - **Blocked:** API Catalog data needs a Postman Enterprise plan, which this account does not currently have. See [API Catalog](#api-catalog-and-automated-coverage).
 
 ## Run it
 
-You need a Postman Enterprise plan or trial, and two repository secrets:
+You need a Postman account (Enterprise plan or trial for the API Catalog), and two repository secrets:
 
 | Secret | Where it comes from |
 | --- | --- |
@@ -27,6 +30,12 @@ gh run watch
 
 The run summary links the workspace and lists every ID created. Afterwards, `git pull` to get the exported collections.
 
+To run only the tests, on your machine (needs Node 20+, [yq](https://github.com/mikefarah/yq) v4 and the Postman CLI):
+
+```bash
+node scripts/test-service.mjs claims-processing --no-report
+```
+
 **To add another service,** follow [the step-by-step guide](#adaptation-analysis-onboarding-a-second-spec).
 
 ## How it works
@@ -36,10 +45,10 @@ service.json + openapi.yaml
   -> bootstrap    workspace, Spec Hub upload, baseline / smoke / contract collections
   -> smoke flow   reorders the smoke collection into a real journey, from flow.yaml
   -> repo sync    environments, mock, monitor; commits postman/ and .postman/
-  -> test step    runs smoke and contract against the mock; fails the job on failure
+  -> test job     starts the API, runs smoke, contract and rules over HTTP; fails the run on failure
 ```
 
-The first three stages are one upstream action, `postman-api-onboarding-action`, which passes each stage's IDs to the next.
+Before bootstrap, the workflow also looks up the API Catalog's system environments. The first three stages are one upstream action, `postman-api-onboarding-action`, which passes each stage's IDs to the next.
 
 **On a rerun,** the committed `services/<name>/.postman/resources.yaml` tells the actions which workspace, spec and collections already exist, so they are updated rather than duplicated. If its commit fails to push, fix that before rerunning, or the next run will not have the saved IDs.
 
@@ -52,9 +61,10 @@ The first three stages are one upstream action, `postman-api-onboarding-action`,
 | Read the spec from the checkout, not a raw GitHub URL | It works in private repos and always matches the commit being run. |
 | Service details in a folder, not in the workflow | The same workflow file works for every service; only data changes. |
 | One repo per service | Postman allows one workspace per linked repo. |
-| Run our own test step | The built-in one only warns, so a job can be green while its tests fail. |
-| Test against a mock | The spec's hosts are `example.com` placeholders that do not resolve. |
-| Private mock | Upstream's onboarding action defaults to a public one, which is a poor default for insurance data shapes. |
+| Run our own test job | The built-in one only warns, so a job can be green while its tests fail. |
+| Test a running service, not a mock | A mock returns the spec's own examples, so its tests cannot fail in a useful way. |
+| Fresh service and random credential for each collection | No leftover data, and authentication is really checked. |
+| Keep the mock private | Onboarding creates one for API consumers. Upstream defaults to public, which is a poor default for insurance data shapes. Our tests do not use it. |
 | No `prod` environment | See the warning below. |
 | Block breaking spec changes on reruns | The run stops before anything in Postman changes. Override with `allow_breaking_changes`. |
 
@@ -67,7 +77,7 @@ The first three stages are one upstream action, `postman-api-onboarding-action`,
 | The workflow, the order of stages, pinned versions | Name, domain, spec |
 | Three collections with the same roles | Environments and base URLs |
 | Rerun behaviour and saved state | Auth type and where the credential comes from |
-| Spec-derived contract checks | Smoke journey (`flow.yaml`) and its test data |
+| Spec-derived contract checks | Smoke journey (`flow.yaml`), test data and business-rule checks |
 | Breaking-change check | Network access from the runner to the service |
 | Failing the job when tests fail | CI system: GitHub Actions or GitLab |
 
@@ -94,13 +104,30 @@ To find out, I ran the generator from the pinned release on the claims spec and 
 | --- | --- |
 | As generated | 4 of 21 checks fail: it looks up a claim with the ID `"string"` |
 | Auto-derived flow (`flow-mode: auto`) | 7 of 25 checks fail: it reads the ID from `$.adjudication.claimId`, which a new claim does not have |
-| Our [`flow.yaml`](services/claims-processing/postman/flow.yaml) | All 22 pass: it uses `$.id` and approves the claim before settling it. See the note on amounts below. |
+| Our [`flow.yaml`](services/claims-processing/postman/flow.yaml) | All 22 pass: it uses `$.id` and approves the claim before settling it |
 
-**Amounts are random.** Postman generates new request amounts on every onboarding run, and the settlement can come out higher than the approved amount. The mock accepts that; a real service, like my stub, may reject it. Adding example amounts to the spec should make them stable.
+### Building what the generator cannot
+
+I broke the claims service in eight ways to see which checks noticed:
+
+| Deliberate fault | Smoke | Contract | Hand-written rules |
+| --- | --- | --- | --- |
+| Authentication not enforced | missed | missed | **caught** |
+| Duplicate claims accepted | missed | missed | **caught** |
+| 90-day filing limit removed | missed | missed | **caught** |
+| Can pay more than was approved | missed | missed | **caught** |
+| Status outside the spec's list, after settlement | missed | missed | **caught** |
+| New claim has no `id` | **caught** | missed | **caught** |
+| Amount returned as text | missed | **caught** | **caught** |
+| Health check returns 500 | stopped before testing | stopped | stopped |
+
+The generated checks missed five of the eight. That is the case for the [rules collection](services/claims-processing/tests): 14 requests for what the spec states only in prose.
+
+**Generated requests also need real test data.** A working service rejects the spec's example claim (its incident date is now more than 90 days old), and random amounts can settle for more than was approved. The `test` block in [`service.json`](services/claims-processing/service.json) supplies valid values, with dates relative to today. They go into a temporary copy, so the collections in Postman are unchanged.
 
 Still needed from the claims team:
 
-- **Test data.** The spec says claims must be filed within 90 days of the incident and that duplicates are rejected. The spec's example uses a fixed date and policy, so a real service should reject it as too old or as a duplicate.
+- **Test data** that is valid in their environment: policies, dates and amounts.
 - **Credentials and permissions.** The checks confirm a credential was sent, not that the right people are allowed or refused.
 - **Business rules and side effects,** such as whether a settlement actually pays out, and how to clean up test claims.
 
@@ -112,6 +139,48 @@ Still needed from the claims team:
 - Six operations need auth but do not document a 401, so an expired key shows up as a contract failure.
 - Seven error responses have no documented body.
 - It mentions a file-upload rate limit, but there is no upload endpoint.
+- Adjudication does not document a 400, so a service that validates the decision breaks its own contract.
+
+## API Catalog and automated coverage
+
+### How a service gets into the catalog
+
+| Step | Done by | Status |
+| --- | --- | --- |
+| Workspace linked to its Git repo, which is what the catalog lists | Upstream action | Live |
+| Spec, collections and environments in that workspace | Upstream action | Live |
+| Postman environments linked to system environments (Development, Staging) | Lookup built here, link made by the upstream action | **Blocked by plan** |
+| CI results reported with the matching environment | Built here | Sent by the CLI by default; not confirmed in the catalog |
+
+**The blocker:** on this account, the API Catalog API answers `403: This feature requires a Postman Enterprise plan`. The workflow reports that as a warning and carries on. To finish:
+
+1. Activate an Enterprise plan or trial on the team that owns the API key.
+2. In the API Catalog, make sure system environments named **Development** and **Staging** exist.
+3. Rerun onboarding. The run summary should say `matched 2 of 2 environments`.
+4. Open the service in the API Catalog and check that its **Test** tab lists the CI run.
+
+I tested the name matching with sample data only, so treat step 3 as unproven until it has run. If the service is missing, set the environment filter to **All system environments**.
+
+### What runs automatically
+
+| When | What runs |
+| --- | --- |
+| After every onboarding | Smoke, contract and rules, on the collections just exported |
+| Push to `main` or a pull request touching a service | The same, for every service with a `test` block |
+| Weekdays at 06:17 UTC | The same, to catch drift with no code change |
+
+[`test-service.yml`](.github/workflows/test-service.yml) finds services by itself, so adding one needs no workflow change. A run that checks nothing counts as a failure.
+
+### Pre-built or built here
+
+**Pre-built, used as is:** workspace, spec upload, collection generation, environments, repo link and export.
+
+**Built here, because:**
+
+- **Test runner:** the built-in tests only warn, and have no way to supply valid data.
+- **Business-rule checks:** the generator cannot read prose.
+- **System environment lookup:** upstream expects the IDs to be typed in by hand.
+- **Preflight checks:** bad keys and `prod` environments stop early with a clear message.
 
 ## What the customer's platform team would need to provide
 
@@ -137,9 +206,9 @@ I have not run the GitLab path.
 
 The second service is **Loan Origination** ([provided spec](https://github.com/postman-cs/cse-case-study-exercise/blob/main/specs/loan-origination-api-openapi.yaml)). I chose it because it differs from claims in auth, infrastructure, file upload and asynchronous work.
 
-**Result:** against a mock, the workflow file does not change at all. You write two small files, `service.json` and `flow.yaml`. Testing the *real* loan service is a bigger step, because it needs certificates, tokens and network access from the platform team.
+**Result:** no workflow changes. You write `service.json`, `flow.yaml` and a few business-rule checks. Testing the customer's *deployed* loan service is a bigger step, because it needs certificates, tokens and network access from the platform team.
 
-> Loan Origination has not been onboarded live yet. The files below were tested offline with the pinned generator, this workflow's test step and the Postman CLI: 19 of 19 smoke and 242 of 242 contract checks passed against a local server returning the spec's examples.
+> Loan Origination has not been onboarded live yet. Offline, its collections passed against [a running loan service](examples/loan-origination/app/server.mjs) I wrote from the spec: 19 smoke, 242 contract and 19 rule checks. The collections came from the pinned generator.
 
 ### How the two specs differ
 
@@ -150,8 +219,8 @@ The second service is **Loan Origination** ([provided spec](https://github.com/p
 | Infrastructure | Lambda and ECS | ECS behind an ALB | Different network access |
 | CI/CD | GitLab CI | GitHub Actions | This workflow fits loan's real pipeline better |
 | Base path | `/v3` | `/v1` | Handled automatically |
-| File upload | None | `POST /applications/{applicationId}/documents` | Left out of smoke |
-| Asynchronous work | None declared | Underwriting returns `202` | Smoke confirms it was queued, not finished |
+| File upload | None | `POST /applications/{applicationId}/documents` | Left out of smoke; the contract run uploads a small sample file |
+| Asynchronous work | None declared | Underwriting returns `202` | Smoke confirms it started; a rule check waits for the decision |
 | Operations | 7 | 7 | None |
 | Generator warnings | 25 | 15 | None; warnings do not stop a run |
 
@@ -159,14 +228,14 @@ The second service is **Loan Origination** ([provided spec](https://github.com/p
 
 | Stays the same | Changes |
 | --- | --- |
-| `onboard-service.yml`, copied without edits | The repo: Postman links each repo to one workspace |
+| Both workflows and the test runner, copied without edits | The repo: Postman links each repo to one workspace |
 | Order: bootstrap, smoke flow, repo sync, tests | `openapi.yaml` |
-| Three collections, mock, monitor, saved IDs | `service.json`: name, domain, URLs, credential name |
-| Breaking-change check, and no `prod` environment | `flow.yaml`: the smoke journey |
+| Three generated collections, mock, monitor, saved IDs | `service.json`: name, domain, URLs, credential name, test data |
+| Breaking-change check, and no `prod` environment | `flow.yaml` (the smoke journey) and the business-rule checks |
 
 ### Where each value comes from
 
-Use this table to work out the two files for any spec.
+Use this table to work out `service.json` and `flow.yaml` for any spec.
 
 | Value | Where to look in the spec | Claims | Loan |
 | --- | --- | --- | --- |
@@ -181,17 +250,19 @@ Use this table to work out the two files for any spec.
 
 ### Onboard it manually
 
-**Step 1. Create the repo and copy the workflow.** Run this from the folder that contains `demos`:
+**Step 1. Create the repo and copy the shared files.** The last command copies the running service and its business-rule checks; for a real customer service, those come from its team. Run this from the folder that contains `demos`:
 
 ```bash
 gh repo create loan-origination-demo --public --clone
 cd loan-origination-demo
 git config user.name "<your name>"
 git config user.email "<your GitHub noreply address>"
-mkdir -p .github/workflows services/loan-origination/postman
-cp ../demos/.github/workflows/onboard-service.yml .github/workflows/
+mkdir -p .github services/loan-origination/postman
+cp -r ../demos/.github/workflows .github/
+cp -r ../demos/scripts .
 curl -fsSL -o services/loan-origination/openapi.yaml \
   https://raw.githubusercontent.com/postman-cs/cse-case-study-exercise/main/specs/loan-origination-api-openapi.yaml
+cp -r ../demos/examples/loan-origination/{app,tests} services/loan-origination/
 ```
 
 **Step 2. Create `services/loan-origination/service.json`.** Leave `bearerToken` empty; real values are supplied at run time, never saved here.
@@ -222,9 +293,33 @@ curl -fsSL -o services/loan-origination/openapi.yaml \
         { "key": "RESPONSE_TIME_THRESHOLD", "value": "2000" }
       ]
     }
-  ]
+  ],
+  "test": {
+    "start": "exec node app/server.mjs",
+    "baseUrl": "http://127.0.0.1:18080/v1",
+    "environment": "dev",
+    "rules": "tests/[Rules] loan-origination",
+    "uploads": {
+      "uploadDocument": { "file": "tests/fixtures/income.txt" }
+    },
+    "contractRecord": {
+      "operationId": "createApplication",
+      "pathVariable": "applicationId",
+      "idField": "id",
+      "body": {
+        "applicantId": "app_1111111111",
+        "productType": "auto_loan",
+        "requestedAmount": 18000,
+        "termMonths": 48,
+        "annualIncome": 60000,
+        "employmentStatus": "full_time"
+      }
+    }
+  }
 }
 ```
+
+The `test` block is what makes the service testable: how to start it, where it listens, a file to upload, and a record for the contract checks to read. For a deployed environment, drop `start`, set `baseUrl` to its address and supply the credential as `TEST_CREDENTIAL`.
 
 **Step 3. Create `services/loan-origination/postman/flow.yaml`.** Each step names an `operationId` from the spec. `extract` saves a value from a response, and `bindings` passes it to a later step.
 
@@ -308,7 +403,7 @@ If `gh workflow run` says the workflow was not found, wait a few seconds and rep
 - [ ] Three collections: baseline, `[Smoke]` and `[Contract]`
 - [ ] `dev` and `staging` environments, each with an empty `bearerToken`
 - [ ] A commit from "Postman" in the repo adding `postman/` and `.postman/`
-- [ ] 19 smoke and 242 contract checks in the run log
+- [ ] A green `test` job: 19 smoke, 242 contract and 19 rule checks
 
 **Step 7. Run it again.** The workspace and collection IDs should stay the same.
 
@@ -319,20 +414,21 @@ If `gh workflow run` says the workflow was not found, wait a few seconds and rep
 | Preflight rejects the API key | The secret is wrong or missing. Set it again. |
 | The onboard step fails on credentials | The access token expired. Repeat step 4. |
 | Assets appear in the claims workspace | It was run from the `demos` repo. Use a separate one. |
-| Tests return 401 | The API key belongs to a different Postman team than the access token. |
-| Tests return 404 | The `dev` `baseUrl` changed after the mock was created. |
+| The `test` job is skipped, with a warning | `service.json` has no `test` block, or the collections were not exported. |
+| "Something is already listening" (on your machine) | Another program uses that port. Change it in `test.baseUrl`. |
+| API Catalog warning | No Enterprise plan, or no system environment with a matching name. Onboarding still works. |
 | The breaking-change check stops the run | If the change is intended, add `-f allow_breaking_changes=true`. |
 | The monitor fails in Postman | Expected: `example.com` addresses do not exist. |
 
 ### What changes for the real loan service
 
-Everything above runs against a mock. Pointing the tests at a real environment means changing the workflow's test step and solving these:
+Everything above tests a loan service started inside CI. Pointing the tests at a deployed one means solving these:
 
-1. **Mutual TLS.** The spec requires it only in its description, so no generated check covers it. Calls would fail while connecting, before any test ran. The test step would need a client certificate, passed with `--ssl-client-cert` and `--ssl-client-key`, plus `--ssl-extra-ca-certs` for a private CA. First ask the lending team which callers need it.
-2. **Tokens.** JWTs expire, so the pipeline must request one just before the tests. The mock run sends a JWT-shaped placeholder, because the contract checks verify the token's format.
+1. **Mutual TLS.** The spec requires it only in its description, so no generated check covers it. Calls would fail while connecting, before any test ran. The test runner would need a client certificate, passed with `--ssl-client-cert` and `--ssl-client-key`, plus `--ssl-extra-ca-certs` for a private CA. First ask the lending team which callers need it.
+2. **Tokens.** JWTs expire, so the pipeline must request one just before the tests. In CI the runner signs its own token, which only works because it also starts the service.
 3. **Network.** If the ALB is internal, GitHub-hosted runners and Postman's cloud monitors cannot reach it. That needs a self-hosted runner inside the network.
-4. **File upload.** The generated request has no file attached. It needs a small test document that the service will accept.
-5. **Underwriting.** A `202` means queued. Confirming the decision means checking the application repeatedly, which `flow.yaml` cannot do.
+4. **File upload.** The generated request has no file attached, and the first test run failed on it. `test.uploads` supplies one; the real service may accept only certain formats.
+5. **Underwriting.** A `202` means queued. Confirming the decision means checking the application repeatedly, which `flow.yaml` cannot do. The rules collection waits two seconds; a real service may need polling.
 6. **Test data.** Only one active application is allowed per applicant and product, and the example applicant is fixed. A second run would probably get a `409`, so tests need new applicants or a cleanup step.
 
 The generated checks have the same blind spots as for claims: no response schema marks fields as `required`, and six secured operations do not document a `401`.
@@ -347,7 +443,7 @@ The generated checks have the same blind spots as for claims: no response schema
 | Confirmed dev and staging URLs | Real environments |
 | Test applicants, and approval to trigger underwriting in dev | Smoke. The health response lists a credit bureau dependency, so confirm dev does not call a live one. |
 
-None of these block onboarding against a mock, so that can happen while access requests are in progress.
+None of these block onboarding into Postman, so that can happen while access requests are in progress.
 
 ### Using a different spec
 
@@ -360,25 +456,84 @@ Follow the same steps, after checking that:
 
 **Payment Refund,** the third provided spec, fails the second and third checks. Offline, 7 of its 208 contract checks failed. Six were missing credentials, because its first auth option needs a person to log in. One was an invalid example, where `full_refund` sets `amount` to `null`. Fix both before onboarding it.
 
+## Scaling to 50 services, then org-wide
+
+The slow part is not the automation. It is specs, access and owners. So the plan sorts services by what blocks them, not by product line.
+
+### Sort services first
+
+| Group | Has | Path |
+| --- | --- | --- |
+| **A. Ready** | Accurate spec, GitHub Actions, reachable from a runner | Onboard now, in batches |
+| **B. Needs a spec** | API Gateway, but no spec or an outdated one | Export the spec, have the owner review it, then as A |
+| **C. Needs access** | Internal ALB, Kubernetes or mTLS | Onboard now without tests; test once a runner and certificates exist |
+| **D. GitLab** | GitLab CI | Same service folder, run by a GitLab CI template |
+
+The size of each group is the first thing to find out. The scenario says only that "some" services have specs.
+
+### First 60 days: the pilot
+
+| Days | Work | Waits for | Finished when |
+| --- | --- | --- | --- |
+| 1-10 | Inventory and sort all 50. Request a Postman service account, secrets, runner access and one owner per service. | Platform team | Every service has a group and an owner |
+| 5-20 | Onboard 3 with the platform team: one payments, one lending, one claims on GitLab | Service account | The platform team has onboarded one without help |
+| 15-40 | Group A in weekly batches. At the same time: specs for B, runner for C, template for D. | Each item's own blocker only | Group A in the catalog, tests running |
+| 35-60 | B, C and D as they unblock | Specs, network, certificates | Every service is onboarded or has a named blocker and owner |
+
+The last three rows overlap on purpose: missing mTLS certificates should not delay a Lambda service with a good spec. The exit test is honest reporting, not 50 green ticks. The VP can show the CIO how many are onboarded, how many are tested, and what blocks the rest.
+
+### What has to change in the workflow
+
+| Today | At 50 services |
+| --- | --- |
+| Shared files copied into each repo | One central repo holding a versioned reusable workflow. Each service repo keeps its folder and a few lines that call it, so a fix ships once. |
+| Personal access token that expires | Service-account key; the actions create a fresh token each run |
+| Commits straight to `main` | Pull requests, to respect branch protection |
+| Manual onboarding | Also run when the spec changes |
+| A person reads results | API Catalog view of failing and stale services, reviewed weekly by the platform team |
+
+### Who does what
+
+| Repeatable, no help needed | Needs the service team | Needs the platform team |
+| --- | --- | --- |
+| Workspace, spec, collections, environments, catalog entry, contract checks | Smoke journey, test data, business rules, acting on failures | Secrets, runner and network access, certificates, GitLab template |
+
+**Spend effort by risk.** Every service gets generated checks. Hand-written rules go first to services that move money or make decisions, like claims and lending.
+
+### After day 60
+
+- **By day 90** the platform team runs this alone. They own the central workflow, version updates and the service account. Service teams own their folders.
+- **Org-wide,** teams onboard themselves by adding a folder. Expand to a new product line only when the previous one has an owner for every service.
+- **Measure** services in the catalog with an owner, services tested in the last 7 days, and time from finding an API to a first successful call. Record that last one before the pilot, or there is nothing to compare with.
+
+### What will go wrong
+
+| Risk | Response |
+| --- | --- |
+| Specs drift from the code | Contract checks run on every push and on weekdays |
+| Red tests get ignored | Every service has an owner. Contract failures go to them; access failures go to the platform team. |
+| Upstream actions change | Versions are pinned. Try upgrades on one service first. |
+| Tests create real records | `prod` is refused, and tests need an agreed environment and cleanup |
+
 ## Validation
 
 **Confirmed by live runs:**
 
 - The workspace, spec, three collections, `dev` and `staging` environments, mock and monitor were created, and the repo was linked.
 - `postman/` and `.postman/` were committed to this repo by the workflow.
-- Five runs used the same workspace, spec and collection IDs. Reruns also found and reused the mock and monitor.
+- Every rerun so far used the same workspace, spec and collection IDs, and reused the mock and monitor.
 
-**Wiring check, against the Postman mock:** smoke passes 22 of 22 checks and contract 243 of 243. This shows that the collections run, credentials are sent, IDs pass from step to step, and a failure fails the job. The smoke run asks the mock for success examples, so a pass there is expected and says nothing about a real service.
+- Tests pass in CI against the running claims service: 22 smoke, 243 contract and 31 rule checks ([run](https://github.com/asaunders-toptal/demos/actions/runs/51684268994)).
 
-**Confirmed offline:** the stub-server results above, and that the pinned generator accepts all three provided specs.
+**Confirmed on my machine:** the eight deliberate faults and the stub-server results above, the loan service's three collections, and that the pinned generator accepts all three provided specs.
 
-**Not tested:** any real claims service, the GitLab path, and a rerun with a breaking spec change.
+**Not tested:** the customer's own services, a live loan onboarding, API Catalog data (blocked by plan), the GitLab path, and a rerun with a breaking spec change.
 
 **The monitor's run is expected to fail**, because it targets `claims-api-dev.example.com`, which does not exist.
 
 ### Problems hit while building it
 
-Onboarding worked on the first run. Getting the tests to pass against the mock took four fixes:
+Onboarding worked on the first run. My first version tested against Postman's mock, which took four fixes:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
@@ -389,16 +544,25 @@ Onboarding worked on the first run. Getting the tests to pass against the mock t
 
 The first two also affect anyone using the generated "Mock" environment by hand in Postman.
 
+**Then I dropped the mock,** because the third fix gave the problem away: I was asking for success and then checking that I got it. Testing a running service instead brought up new problems:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| The spec's own example claim is invalid | It is now more than 90 days old | Dates relative to today |
+| Loan contract run failed | The generated upload request has no file | Supply one through `test.uploads` |
+| First CI test run failed | I hard-coded the Postman CLI's install path | Call it from `PATH` |
+
 ## Trade-offs
 
-- **A mock is not the service.** Passing against it proves the pipeline and collections work, and nothing about the claims API.
+- **I wrote both the claims service and its rule checks,** so they share my reading of the spec. The generated contract checks are independent of it.
+- **The stand-in is simple.** It keeps data in memory and supports the API key only, not OAuth2.
 - **Reruns create small commits,** because of the random amounts and a content hash.
 - **Direct commits to the branch** keep the demo simple. A customer would more likely want a pull request.
-- **Manual trigger only.** Running on spec changes is the obvious next step,.
+- **Onboarding is started by hand.** Tests run automatically, but onboarding does not yet run when a spec changes.
 - **The monitor cannot be turned off** through the onboarding action. Avoiding it means calling the lower-level actions separately.
 - **The workflow exports collections as YAML** (Postman's v3 format), which runs with the Postman CLI, not Newman. JSON copies are in [`services/claims-processing/exports`](services/claims-processing/exports). They were taken by hand with `postman collection get <id> --json`, so reruns do not update them.
 - **The smoke flow adds `claimId` to request bodies** as well as the URL, an upstream quirk. A service that rejects unknown fields would return an error.
 
 ## Use of AI
 
-Claude Code read the upstream actions and specs, wrote the workflow, `flow.yaml` and these documents, ran the offline tests, and started and debugged the live runs.
+Claude Code read the upstream actions and specs, wrote the workflows, test runner, stand-in services, rule checks, `flow.yaml` and these documents, ran the offline tests, and started and debugged the live runs.
