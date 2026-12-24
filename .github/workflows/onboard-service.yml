@@ -96,6 +96,7 @@ jobs:
           POSTMAN_API_KEY: ${{ secrets.POSTMAN_API_KEY }}
           COLLECTIONS: ${{ steps.onboard.outputs.collections-json }}
           MOCK_ENV: ${{ steps.onboard.outputs.mock-environment-uid }}
+          SPEC: services/${{ inputs.service }}/${{ steps.config.outputs.spec-path }}
         run: |
           set -euo pipefail
           test -n "$MOCK_ENV" || { echo "::error::No mock environment was created; see the onboarding log"; exit 1; }
@@ -103,12 +104,18 @@ jobs:
           export PATH="$HOME/.postman/cli:$PATH"
           postman login --with-api-key "$POSTMAN_API_KEY" >/dev/null
           mkdir -p "$RUNNER_TEMP/junit"
+          # Private Postman mocks authenticate with x-api-key. If the service's own
+          # scheme uses that header, collection auth overwrites the mock key, so
+          # send the mock key there too. These runs only reach Postman's mock host.
+          api_key=mock-placeholder
+          schemes=$(yq '.components.securitySchemes[] | select(.type == "apiKey" and .in == "header") | .name' "$SPEC")
+          if grep -qix 'x-api-key' <<<"$schemes"; then api_key=$POSTMAN_API_KEY; fi
           status=0
           for role in smoke contract; do
             uid=$(jq -er --arg role "$role" '.[$role]' <<<"$COLLECTIONS")
             postman collection run "$uid" -e "$MOCK_ENV" \
               --env-var "postmanPrivateMockApiKey=$POSTMAN_API_KEY" \
-              --env-var "apiKey=mock-placeholder" \
+              --env-var "apiKey=$api_key" \
               --env-var "bearerToken=mock-placeholder" \
               --reporters cli,junit \
               --reporter-junit-export "$RUNNER_TEMP/junit/$role.xml" || status=1
