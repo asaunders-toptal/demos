@@ -5,7 +5,7 @@ This repo takes an OpenAPI spec and produces a working Postman setup for the ser
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
 - **Second service, analysis only:** Loan Origination ([adaptation analysis and manual steps](#adaptation-analysis-onboarding-a-second-spec))
 
-> **Status:** the whole workflow runs live against a real Postman workspace with a real API key, then tests a running API over HTTP. [Latest full run](https://github.com/asaunders-toptal/demos/actions/runs/51833461844).
+> **Status:** the whole workflow runs live against a real Postman workspace with a real API key, then tests a running API over HTTP. [Latest full run](https://github.com/asaunders-toptal/demos/actions/runs/51864897343).
 >
 > **What is real, and what is not:**
 > - **Real:** every Postman asset, every API response the tests check, and every result. No test runs against a mock.
@@ -65,10 +65,11 @@ Before bootstrap, the workflow also looks up the API Catalog's system environmen
 | Test a running service, not a mock | A mock returns the spec's own examples, so its tests cannot fail in a useful way. |
 | Fresh service and random credential for each collection | No leftover data, and authentication is really checked. |
 | Keep the mock private | Onboarding creates one for API consumers. Upstream defaults to public, which is a poor default for insurance data shapes. Our tests do not use it. |
-| No `prod` environment | See the warning below. |
+| No production targets | See the warning below. |
+| Check `service.json` before anything runs | A typo or a broken file used to be skipped quietly, leaving a green run that tested less than it seemed to. |
 | Block breaking spec changes on reruns | The run stops before anything in Postman changes. Override with `allow_breaking_changes`. |
 
-**Why `prod` is excluded.** The upstream action creates a monitor that runs the smoke collection. It prefers an environment named `prod`, and with no schedule set it still runs once per onboarding. For this service, smoke files a claim and pays a settlement, so against a real production URL that would create real records. The workflow refuses to run if `prod` is configured. Add it once there is a read-only smoke flow.
+**Why production is excluded.** The upstream action creates a monitor that runs the smoke collection once per onboarding, even with no schedule set. It uses the `prod` environment, then `dev`, then whichever comes first. For this service, smoke files a claim and pays a settlement, so against production that would create real records. The workflow refuses environments with production-style names, such as `prod` or `production`, and any address the spec describes as production. It cannot recognise a production address that the spec does not label. Allow production once there is a read-only smoke flow.
 
 ## What is universal, and what changes per service
 
@@ -108,20 +109,26 @@ To find out, I ran the generator from the pinned release on the claims spec and 
 
 ### Building what the generator cannot
 
-I broke the claims service in eight ways to see which checks noticed:
+I planted faults in the claims service, one at a time, and counted how many each collection noticed. An unbroken copy passes everything.
 
-| Deliberate fault | Smoke | Contract | Hand-written rules |
-| --- | --- | --- | --- |
-| Authentication not enforced | missed | missed | **caught** |
-| Duplicate claims accepted | missed | missed | **caught** |
-| 90-day filing limit removed | missed | missed | **caught** |
-| Can pay more than was approved | missed | missed | **caught** |
-| Status outside the spec's list, after settlement | missed | missed | **caught** |
-| New claim has no `id` | **caught** | missed | **caught** |
-| Amount returned as text | missed | **caught** | **caught** |
-| Health check returns 500 | stopped before testing | stopped | stopped |
+| Faults planted | Generated smoke and contract | With the hand-written rules |
+| --- | --- | --- |
+| 35 faults, first version of the rules (14 requests) | 2 caught | 9 caught |
+| The same 35, after I extended the rules (34 requests) | 2 caught | 35 caught |
+| **20 new faults, written before I extended the rules** | **1 caught** | **13 caught** |
 
-The generated checks missed five of the eight. That is the case for the [rules collection](services/claims-processing/tests): 14 requests for what the spec states only in prose.
+**The last row is the fair score.** The rules were extended to cover the first 35, so catching those proves little. The generated checks missed faults such as authentication not being enforced, denied claims being payable, and paying more than was approved.
+
+**Known gaps.** The seven faults that still get through:
+
+- an unknown policy, a missing approved amount, or an amount sent as text is accepted
+- a partial approval is refused
+- the line-of-business and filed-before filters are ignored
+- a malformed body returns a 500
+
+The [rules collection](services/claims-processing/tests) covers what the spec states only in prose. The loan example has had less of this work: its 10 rule requests have not been tested with planted faults.
+
+**A contract run can pass on errors alone.** Its checks accept any documented response, so 243 of 243 passed when five of its seven requests got a 400 or 404. The test runner now fails smoke and contract runs unless every request succeeds.
 
 **Generated requests also need real test data.** A working service rejects the spec's example claim (its incident date is now more than 90 days old), and random amounts can settle for more than was approved. The `test` block in [`service.json`](services/claims-processing/service.json) supplies valid values, with dates relative to today. The collections in Postman are unchanged.
 
@@ -164,9 +171,9 @@ I confirmed this through the [API Catalog API](https://learning.postman.com/docs
 | --- | --- |
 | After every onboarding | Smoke, contract and rules, on the collections just exported |
 | Push to `main` or a pull request touching a service | The same, for every service with a `test` block |
-| Weekdays at 06:17 UTC | The same, to catch drift with no code change |
+| Weekdays at 06:17 UTC | The same. This catches drift only once `test.baseUrl` points at a deployed service, because the stand-in changes only with this repo. |
 
-[`test-service.yml`](.github/workflows/test-service.yml) finds services by itself, so adding one needs no workflow change. A run that checks nothing counts as a failure.
+[`test-service.yml`](.github/workflows/test-service.yml) finds services by itself, so adding one needs no workflow change. A run that checks nothing counts as a failure, and so does a service with a broken `service.json`.
 
 ### Pre-built or built here
 
@@ -177,7 +184,7 @@ I confirmed this through the [API Catalog API](https://learning.postman.com/docs
 - **Test runner:** the built-in tests only warn, and have no way to supply valid data.
 - **Business-rule checks:** the generator cannot read prose.
 - **System environment lookup:** upstream expects the IDs to be typed in by hand.
-- **Preflight checks:** bad keys and `prod` environments stop early with a clear message.
+- **[Config check](scripts/check-service.mjs):** stops on production targets, committed secret values, broken files, and settings that do not match the spec.
 
 ## What the customer's platform team would need to provide
 
@@ -228,7 +235,7 @@ The second service is **Loan Origination** ([provided spec](https://github.com/p
 | Both workflows and the test runner, copied without edits | The repo: Postman links each repo to one workspace |
 | Order: bootstrap, smoke flow, repo sync, tests | `openapi.yaml` |
 | Three generated collections, mock, monitor, saved IDs | `service.json`: name, domain, URLs, credential name, test data |
-| Breaking-change check, and no `prod` environment | `flow.yaml` (the smoke journey) and the business-rule checks |
+| Breaking-change check, and no production targets | `flow.yaml` (the smoke journey) and the business-rule checks |
 
 ### Where each value comes from
 
@@ -413,7 +420,7 @@ If `gh workflow run` says the workflow was not found, wait a few seconds and rep
 | Assets appear in the claims workspace | It was run from the `demos` repo. Use a separate one. |
 | The `test` job is skipped, with a warning | `service.json` has no `test` block, or the collections were not exported. |
 | "Something is already listening" (on your machine) | Another program uses that port. Change it in `test.baseUrl`. |
-| API Catalog warning | No Enterprise plan, or no system environment with a matching name. Onboarding still works. |
+| API Catalog warning | No Enterprise plan, or no system environment with a matching name. Onboarding still works. A network failure during this lookup stops the run: start it again. |
 | The breaking-change check stops the run | If the change is intended, add `-f allow_breaking_changes=true`. |
 | The monitor fails in Postman | Expected: `example.com` addresses do not exist. |
 
@@ -507,10 +514,10 @@ The last three rows overlap on purpose: missing mTLS certificates should not del
 
 | Risk | Response |
 | --- | --- |
-| Specs drift from the code | Contract checks run on every push and on weekdays |
+| Specs drift from the code | Contract checks run on every push and on weekdays, against a deployed service |
 | Red tests get ignored | Every service has an owner. Contract failures go to them; access failures go to the platform team. |
-| Upstream actions change | Versions are pinned. Try upgrades on one service first. |
-| Tests create real records | `prod` is refused, and tests need an agreed environment and cleanup |
+| Upstream actions change | The actions this repo calls are pinned. The Postman CLI is not, and the onboarding action loads its own nested actions by tag. Try upgrades on one service first. |
+| Tests create real records | Production names and addresses are refused, and tests need an agreed environment and cleanup |
 
 ## Validation
 
@@ -520,9 +527,9 @@ The last three rows overlap on purpose: missing mTLS certificates should not del
 - `postman/` and `.postman/` were committed to this repo by the workflow.
 - Reruns kept the same workspace, spec, collection and environment IDs.
 
-- Tests pass in CI against the running claims service: 22 smoke, 243 contract and 31 rule checks ([run](https://github.com/asaunders-toptal/demos/actions/runs/51833461844)).
+- Tests pass in CI against the running claims service: 22 smoke, 243 contract and 98 rule checks ([run](https://github.com/asaunders-toptal/demos/actions/runs/51864897343)).
 
-**Confirmed on my machine:** the eight deliberate faults and the stub-server results above, the loan service's three collections, and that the pinned generator accepts all three provided specs.
+**Confirmed on my machine:** the planted faults and the stub-server results above, the loan service's three collections, and that the pinned generator accepts all three provided specs.
 
 **Not tested:** the customer's own services, a live loan onboarding, the GitLab path, and a rerun with a breaking spec change.
 
