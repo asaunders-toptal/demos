@@ -3403,7 +3403,7 @@ scripts:
       }
     language: text/javascript
 auth:
-  - id: 7a8cb8f5-5159-437f-ab41-5bc8479cb5e2
+  - id: 5c00b52e-9722-46cb-820e-c5ad1e0bfdbe
     type: apikey
     name: apikey auth
     credentials:
