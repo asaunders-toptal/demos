@@ -13,5 +13,6 @@ scripts:
     code: |-
       pm.test('returns 400', () => pm.response.to.have.status(400));
       pm.test('error code is NOT_ELIGIBLE', () => pm.expect(pm.response.json().code).to.eql('NOT_ELIGIBLE'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 7000
+order: 19000

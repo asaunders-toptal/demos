@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 200', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('includes all three claims', () => {
+        pm.expect(body.data).to.have.length(3);
+        pm.expect(body.total).to.eql(3);
+        pm.expect(body.data.map((c) => c.id)).to.include(pm.collectionVariables.get('claimId'));
+      });
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
+    language: text/javascript
+order: 15000

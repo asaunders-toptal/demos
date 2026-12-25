@@ -7,11 +7,12 @@ headers:
 body:
   type: json
   content: |-
-    { "decision": "denied", "approvedAmount": 0 }
+    { "decision": "denied", "approvedAmount": 0, "adjusterNotes": "Looks right" }
 scripts:
   - type: afterResponse
     code: |-
       pm.test('returns 409', () => pm.response.to.have.status(409));
       pm.test('error code is ALREADY_ADJUDICATED', () => pm.expect(pm.response.json().code).to.eql('ALREADY_ADJUDICATED'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 9000
+order: 24000

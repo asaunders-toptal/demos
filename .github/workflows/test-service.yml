@@ -45,10 +45,17 @@ jobs:
           ONLY: ${{ inputs.service }}
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          if [ -n "$ONLY" ]; then dirs=("services/$ONLY"); else dirs=(services/*/); fi
+          # A broken service must fail the run, not drop out of it quietly.
+          invalid=0
+          for dir in "${dirs[@]}"; do
+            node scripts/check-service.mjs "$(basename "$dir")" || invalid=1
+          done
+          [ "$invalid" = 0 ] || exit 1
           found=()
-          for cfg in services/*/service.json; do
-            dir=$(dirname "$cfg"); name=$(basename "$dir")
-            if [ -n "$ONLY" ] && [ "$name" != "$ONLY" ]; then continue; fi
+          for dir in "${dirs[@]}"; do
+            dir=${dir%/}; name=$(basename "$dir"); cfg="$dir/service.json"
             if ! jq -e '.test' "$cfg" >/dev/null; then
               echo "::warning::$name has no \"test\" block in service.json, so nothing was tested"; continue
             fi

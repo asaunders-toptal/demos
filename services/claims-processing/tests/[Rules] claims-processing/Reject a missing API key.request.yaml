@@ -6,9 +6,20 @@ headers:
 auth:
   type: noauth
 scripts:
+  - type: beforeRequest
+    code: |-
+      const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+      pm.collectionVariables.set('recentDate', day(5));
+      pm.collectionVariables.set('secondDate', day(6));
+      pm.collectionVariables.set('edgeDate', day(90));
+      pm.collectionVariables.set('lateDate', day(92));
+      pm.collectionVariables.set('tomorrow', day(-1));
+      pm.collectionVariables.set('longText', 'x'.repeat(2001));
+    language: text/javascript
   - type: afterResponse
     code: |-
       pm.test('returns 401', () => pm.response.to.have.status(401));
       pm.test('error code is UNAUTHORIZED', () => pm.expect(pm.response.json().code).to.eql('UNAUTHORIZED'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
 order: 1000

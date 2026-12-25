@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_home_67890",
+      "lineOfBusiness": "property",
+      "incidentDate": "{{recentDate}}",
+      "description": "Rules check",
+      "estimatedDamage": 1500
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 201', () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('deniedId', pm.response.json().id);
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
+    language: text/javascript
+order: 13000

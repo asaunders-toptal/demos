@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/claims"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "policyId": "pol_auto_12345",
+      "lineOfBusiness": "auto",
+      "incidentDate": "{{edgeDate}}",
+      "description": "Rules check",
+      "estimatedDamage": 1500
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 201', () => pm.response.to.have.status(201));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
+    language: text/javascript
+order: 14000

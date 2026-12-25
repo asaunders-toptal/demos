@@ -7,13 +7,19 @@ headers:
 body:
   type: json
   content: |-
-    { "decision": "approved", "approvedAmount": 1000 }
+    { "decision": "approved", "approvedAmount": 1000, "adjusterNotes": "Looks right" }
 scripts:
   - type: afterResponse
     code: |-
       pm.test('returns 200', () => pm.response.to.have.status(200));
       const body = pm.response.json();
-      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('claimId', 'decision', 'approvedAmount', 'adjudicatedAt'));
-      pm.test('is for this claim', () => pm.expect(body.claimId).to.eql(pm.collectionVariables.get('claimId')));
+      pm.test('records the decision', () => {
+        pm.expect(body.claimId).to.eql(pm.collectionVariables.get('claimId'));
+        pm.expect(body.decision).to.eql('approved');
+        pm.expect(body.approvedAmount).to.eql(1000);
+        pm.expect(body.adjusterNotes).to.eql('Looks right');
+      });
+      pm.test('is dated', () => pm.expect(body).to.have.property('adjudicatedAt'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 8000
+order: 23000

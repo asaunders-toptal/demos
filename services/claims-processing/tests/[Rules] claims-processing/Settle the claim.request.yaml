@@ -13,7 +13,13 @@ scripts:
     code: |-
       pm.test('returns 201', () => pm.response.to.have.status(201));
       const body = pm.response.json();
-      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('claimId', 'amount', 'status', 'referenceNumber'));
-      pm.test('pays the requested amount', () => pm.expect(body.amount).to.eql(1000));
+      pm.test('is the payment that was requested', () => {
+        pm.expect(body.claimId).to.eql(pm.collectionVariables.get('claimId'));
+        pm.expect(body.amount).to.eql(1000);
+        pm.expect(body.paymentMethod).to.eql('ach');
+        pm.expect(body.status).to.eql('initiated');
+      });
+      pm.test('can be traced', () => pm.expect(body).to.include.all.keys('referenceNumber', 'initiatedAt'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 11000
+order: 30000

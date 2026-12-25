@@ -8,10 +8,13 @@ scripts:
     code: |-
       pm.test('returns 200', () => pm.response.to.have.status(200));
       const body = pm.response.json();
-      pm.test('is the claim that was filed', () => pm.expect(body.id).to.eql(pm.collectionVariables.get('claimId')));
-      pm.test('is settled for the paid amount', () => {
+      pm.test('is the claim that was filed, now settled', () => {
+        pm.expect(body.id).to.eql(pm.collectionVariables.get('claimId'));
         pm.expect(body.status).to.eql('settled');
+        pm.expect(body.adjudication.decision).to.eql('approved');
         pm.expect(body.settlement.amount).to.eql(1000);
       });
+      pm.test('records when it last changed', () => pm.expect(body.updatedAt >= body.settlement.initiatedAt).to.eql(true));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 13000
+order: 32000

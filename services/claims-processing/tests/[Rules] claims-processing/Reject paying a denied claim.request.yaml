@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{deniedId}}/settlement"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    { "paymentMethod": "ach", "amount": 0 }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 400', () => pm.response.to.have.status(400));
+      pm.test('error code is NOT_ELIGIBLE', () => pm.expect(pm.response.json().code).to.eql('NOT_ELIGIBLE'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
+    language: text/javascript
+order: 26000

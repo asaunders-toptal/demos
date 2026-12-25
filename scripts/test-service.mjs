@@ -12,10 +12,17 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
+import { checkService } from './check-service.mjs';
 
 const service = process.argv[2];
 const report = !process.argv.includes('--no-report');
 if (!/^[a-z0-9][a-z0-9-]*$/.test(service ?? '')) throw new Error('usage: test-service.mjs <service> [--no-report]');
+
+const mistakes = checkService(service);
+if (mistakes.length) {
+  console.error(mistakes.map((m) => `${service}: ${m}`).join('\n'));
+  process.exit(1);
+}
 
 const root = resolve('services', service);
 const config = JSON.parse(readFileSync(join(root, 'service.json'), 'utf8'));
@@ -80,13 +87,15 @@ async function withApi(index, run) {
   const base = url.href.replace(/\/$/, '');
   if (await fetch(base).then(() => true, () => false)) throw new Error(`Something is already listening at ${base}`);
   const child = spawn(test.start, { cwd: root, shell: true, detached: true, stdio: 'inherit', env: { ...process.env, ...cred.env, PORT: url.port } });
+  running.add(child);
   const stopped = new Promise((r) => child.once('exit', r));
   try {
     if (!(await ready(base)) || child.exitCode !== null) throw new Error(`The API did not become ready at ${base}`);
     return await run(cred, base);
   } finally {
-    try { process.kill(-child.pid); } catch { /* already gone */ }
+    stop(child);
     await stopped;
+    running.delete(child);
   }
 }
 
@@ -98,6 +107,7 @@ async function withApi(index, run) {
 // When reporting, the prepared files briefly replace the exported ones: the API
 // Catalog recognises a run by its place in the repo, next to .postman/. The
 // originals are put back at the end. With --no-report the repo is never modified.
+const RUN_LIMIT_MS = 5 * 60_000;
 const originals = [];
 function restore() {
   for (const { source, backup } of originals.splice(0)) {
@@ -105,10 +115,16 @@ function restore() {
     cpSync(backup, source, { recursive: true });
   }
 }
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { restore(); process.exit(1); });
+// The API runs in its own process group, so Ctrl-C does not reach it by itself.
+const running = new Set();
+const stop = (child) => { try { process.kill(-child.pid); } catch { /* already gone */ } };
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => { running.forEach(stop); restore(); process.exit(1); });
+}
 function prepare(source, name, pathVariables = {}) {
   const target = join(work, name);
   cpSync(source, target, { recursive: true });
+  let replaced = 0;
   for (const entry of readdirSync(target, { recursive: true })) {
     if (!entry.endsWith('.request.yaml')) continue;
     const file = join(target, entry);
@@ -125,10 +141,11 @@ function prepare(source, name, pathVariables = {}) {
       }
     }
     for (const [key, value] of Object.entries(pathVariables)) {
-      if (request.pathVariables?.[key] !== undefined) request.pathVariables[key] = value;
+      if (request.pathVariables?.[key] !== undefined) { request.pathVariables[key] = value; replaced++; }
     }
     writeFileSync(file, JSON.stringify(request)); // JSON is valid YAML
   }
+  if (Object.keys(pathVariables).length && !replaced) throw new Error(`No request uses ${Object.keys(pathVariables)}`);
   if (!report) return target;
   const backup = join(work, `${name}-original`);
   cpSync(source, backup, { recursive: true });
@@ -147,7 +164,9 @@ async function createRecord(cred, base) {
     method: op.method, headers: { 'Content-Type': 'application/json', ...cred.header }, body: JSON.stringify(fill(setup.body))
   });
   if (!res.ok) throw new Error(`Contract setup failed: HTTP ${res.status} ${await res.text()}`);
-  return { [setup.pathVariable]: (await res.json())[setup.idField] };
+  const id = (await res.json())[setup.idField];
+  if (typeof id !== 'string' && typeof id !== 'number') throw new Error(`Contract setup: the response has no ${setup.idField}`);
+  return { [setup.pathVariable]: String(id) };
 }
 
 // A run is filed under a system environment in the API Catalog through the
@@ -169,15 +188,20 @@ async function runCollection(label, folder, cred, base) {
   child.stdout.on('data', (d) => { raw += d; });
   child.stderr.on('data', (d) => { raw += d; });
   const status = await new Promise((done) => {
-    child.once('error', (e) => { raw += e; done(1); });
-    child.once('close', done);
+    const timer = setTimeout(() => { raw += `\nStopped after ${RUN_LIMIT_MS / 60_000} minutes`; child.kill('SIGKILL'); }, RUN_LIMIT_MS);
+    child.once('error', (e) => { clearTimeout(timer); raw += e; done(1); });
+    child.once('close', (code) => { clearTimeout(timer); done(code); });
   });
   const text = raw.replaceAll(cred.value, '***').replaceAll(cred.secret, '***');
   writeFileSync(join(results, `${label}.txt`), text);
   console.log(text);
   const [, total = '0', failed = '?'] = text.match(/assertions\s*[│|]\s*(\d+)\s*[│|]\s*(\d+)/) ?? [];
+  // Contract checks accept any documented response, so a run full of 404s is
+  // green. Smoke and contract send valid requests: each must get a 2xx.
+  const unsuccessful = label === 'rules' ? [] : [...text.matchAll(/^\s*([A-Z]+) (https?:\S+) \[([013-9]\d\d) /gm)].map((m) => `${m[1]} ${new URL(m[2]).pathname} returned ${m[3]}`);
+  if (unsuccessful.length) console.error(`${label}: these requests should have succeeded:\n  ${unsuccessful.join('\n  ')}`);
   // A run that checked nothing is a failure, not a pass.
-  return { label, total, failed, ok: status === 0 && Number(total) > 0 };
+  return { label, total, failed, ok: status === 0 && Number(total) > 0 && Number(failed) === 0 && !unsuccessful.length };
 }
 
 const collections = join(root, 'postman/collections');

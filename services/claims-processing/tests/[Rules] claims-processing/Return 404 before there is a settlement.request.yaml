@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/claims/{{claimId}}/settlement"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('returns 404', () => pm.response.to.have.status(404));
+      pm.test('error code is SETTLEMENT_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('SETTLEMENT_NOT_FOUND'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
+    language: text/javascript
+order: 20000

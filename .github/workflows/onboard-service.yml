@@ -51,14 +51,10 @@ jobs:
         id: config
         run: |
           set -euo pipefail
+          # Refuses production targets, committed secrets and mistyped settings.
+          node scripts/check-service.mjs "$SERVICE"
           cfg="services/$SERVICE/service.json"
           spec=$(jq -er '.specPath' "$cfg")
-          test -f "services/$SERVICE/$spec" || { echo "::error::services/$SERVICE/$spec not found"; exit 1; }
-          # The upstream monitor prefers an environment called "prod" and runs the
-          # smoke journey against it once per onboarding run. That journey writes.
-          if jq -e '.environments | any(.slug == "prod")' "$cfg" >/dev/null; then
-            echo "::error::Remove the prod environment: the onboarding monitor would run write requests against it"; exit 1
-          fi
           {
             echo "project-name=$(jq -er '.projectName' "$cfg")"
             echo "domain=$(jq -r '.domain // ""' "$cfg")"

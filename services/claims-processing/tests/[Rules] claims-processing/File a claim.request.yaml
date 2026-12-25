@@ -11,21 +11,27 @@ body:
       "policyId": "pol_auto_12345",
       "lineOfBusiness": "auto",
       "incidentDate": "{{recentDate}}",
-      "description": "Rules check"
+      "description": "Rules check",
+      "estimatedDamage": 1500,
+      "claimantContact": { "name": "Test Person", "email": "test@example.com" }
     }
 scripts:
-  - type: beforeRequest
-    code: |-
-      const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-      pm.collectionVariables.set('recentDate', day(5));
-      pm.collectionVariables.set('oldDate', day(120));
-    language: text/javascript
   - type: afterResponse
     code: |-
       pm.test('returns 201', () => pm.response.to.have.status(201));
       const body = pm.response.json();
-      pm.test('has every field consumers rely on', () => pm.expect(body).to.include.all.keys('id', 'policyId', 'status', 'incidentDate', 'filedAt'));
-      pm.test('starts as filed', () => pm.expect(body.status).to.eql('filed'));
+      pm.test('keeps what was sent', () => {
+        pm.expect(body.policyId).to.eql('pol_auto_12345');
+        pm.expect(body.lineOfBusiness).to.eql('auto');
+        pm.expect(body.incidentDate).to.eql(pm.collectionVariables.get('recentDate'));
+        pm.expect(body.description).to.eql('Rules check');
+        pm.expect(body.estimatedDamage).to.eql(1500);
+        pm.expect(body.status).to.eql('filed');
+      });
+      pm.test('has an ID and timestamps', () => pm.expect(body).to.include.all.keys('id', 'filedAt', 'updatedAt'));
+      // Personal details are not part of the Claim schema.
+      pm.test('does not return the claimant contact', () => pm.expect(body).to.not.have.property('claimantContact'));
       pm.collectionVariables.set('claimId', body.id);
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 3000
+order: 11000

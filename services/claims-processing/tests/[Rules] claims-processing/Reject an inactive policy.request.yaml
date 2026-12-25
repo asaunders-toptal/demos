@@ -10,13 +10,15 @@ body:
     {
       "policyId": "pol_auto_lapsed",
       "lineOfBusiness": "auto",
-      "incidentDate": "{{recentDate}}",
-      "description": "Rules check"
+      "incidentDate": "{{secondDate}}",
+      "description": "Rules check",
+      "estimatedDamage": 1500
     }
 scripts:
   - type: afterResponse
     code: |-
       pm.test('returns 400', () => pm.response.to.have.status(400));
       pm.test('says why', () => pm.expect(pm.response.json().message).to.include('not active'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 6000
+order: 10000

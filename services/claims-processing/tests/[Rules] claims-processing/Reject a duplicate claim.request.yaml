@@ -11,12 +11,14 @@ body:
       "policyId": "pol_auto_12345",
       "lineOfBusiness": "auto",
       "incidentDate": "{{recentDate}}",
-      "description": "Rules check"
+      "description": "Rules check",
+      "estimatedDamage": 1500
     }
 scripts:
   - type: afterResponse
     code: |-
       pm.test('returns 409', () => pm.response.to.have.status(409));
       pm.test('error code is DUPLICATE_CLAIM', () => pm.expect(pm.response.json().code).to.eql('DUPLICATE_CLAIM'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 4000
+order: 12000

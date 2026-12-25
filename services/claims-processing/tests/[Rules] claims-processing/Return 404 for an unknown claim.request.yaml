@@ -8,5 +8,6 @@ scripts:
     code: |-
       pm.test('returns 404', () => pm.response.to.have.status(404));
       pm.test('error code is CLAIM_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('CLAIM_NOT_FOUND'));
+      pm.test('does not expose the API key', () => pm.expect(pm.response.text()).to.not.include(pm.variables.get('apiKey')));
     language: text/javascript
-order: 14000
+order: 34000
