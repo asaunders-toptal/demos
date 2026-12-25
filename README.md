@@ -5,12 +5,12 @@ This repo takes an OpenAPI spec and produces a working Postman setup for the ser
 - **Onboarded service:** Claims Processing ([`services/claims-processing`](services/claims-processing))
 - **Second service, analysis only:** Loan Origination ([adaptation analysis and manual steps](#adaptation-analysis-onboarding-a-second-spec))
 
-> **Status:** the whole workflow runs live against a real Postman workspace with a real API key, then tests a running API over HTTP. [Latest full run](https://github.com/asaunders-toptal/demos/actions/runs/51684268994).
+> **Status:** the whole workflow runs live against a real Postman workspace with a real API key, then tests a running API over HTTP. [Latest full run](https://github.com/asaunders-toptal/demos/actions/runs/51833461844).
 >
 > **What is real, and what is not:**
 > - **Real:** every Postman asset, every API response the tests check, and every result. No test runs against a mock.
 > - **Stand-in:** the customer's claims service is not available (its spec uses `example.com`), so [`app/server.mjs`](services/claims-processing/app/server.mjs) is my own implementation of the spec, with state, authentication and business rules. It shows that the tests work. It says nothing about the customer's code.
-> - **Blocked:** API Catalog data needs a Postman Enterprise plan, which this account does not currently have. See [API Catalog](#api-catalog-and-automated-coverage).
+> - **In the API Catalog:** the service is listed with its CI results. It shows as `critical`, because the upstream monitor calls an `example.com` address. See [API Catalog](#api-catalog-and-automated-coverage).
 
 ## Run it
 
@@ -123,7 +123,7 @@ I broke the claims service in eight ways to see which checks noticed:
 
 The generated checks missed five of the eight. That is the case for the [rules collection](services/claims-processing/tests): 14 requests for what the spec states only in prose.
 
-**Generated requests also need real test data.** A working service rejects the spec's example claim (its incident date is now more than 90 days old), and random amounts can settle for more than was approved. The `test` block in [`service.json`](services/claims-processing/service.json) supplies valid values, with dates relative to today. They go into a temporary copy, so the collections in Postman are unchanged.
+**Generated requests also need real test data.** A working service rejects the spec's example claim (its incident date is now more than 90 days old), and random amounts can settle for more than was approved. The `test` block in [`service.json`](services/claims-processing/service.json) supplies valid values, with dates relative to today. The collections in Postman are unchanged.
 
 Still needed from the claims team:
 
@@ -149,17 +149,14 @@ Still needed from the claims team:
 | --- | --- | --- |
 | Workspace linked to its Git repo, which is what the catalog lists | Upstream action | Live |
 | Spec, collections and environments in that workspace | Upstream action | Live |
-| Postman environments linked to system environments (Development, Staging) | Lookup built here, link made by the upstream action | **Blocked by plan** |
-| CI results reported with the matching environment | Built here | Sent by the CLI by default; not confirmed in the catalog |
+| Postman environments linked to system environments (Development, Staging) | Lookup built here, link made by the upstream action | Live: 2 of 2 matched |
+| CI results reported with the matching environment | Postman CLI, run by the test runner built here | Live: smoke, contract and rules listed as passed |
 
-**The blocker:** on this account, the API Catalog API answers `403: This feature requires a Postman Enterprise plan`. The workflow reports that as a warning and carries on. To finish:
+I confirmed this through the [API Catalog API](https://learning.postman.com/docs/api-catalog/explore), not only from the workflow's own log. Each CI run is listed with its commit, branch and environment.
 
-1. Activate an Enterprise plan or trial on the team that owns the API key.
-2. In the API Catalog, make sure system environments named **Development** and **Staging** exist.
-3. Rerun onboarding. The run summary should say `matched 2 of 2 environments`.
-4. Open the service in the API Catalog and check that its **Test** tab lists the CI run.
+**Set up once per Postman team:** an Enterprise plan or trial, and system environments named **Development** and **Staging**. Without them, onboarding still works, but the run shows a warning and the service is not filed under an environment.
 
-I tested the name matching with sample data only, so treat step 3 as unproven until it has run. If the service is missing, set the environment filter to **All system environments**.
+**Why the service shows as `critical`:** its CI runs pass, but the catalog also counts the upstream monitor. That runs once per onboarding against `claims-api-dev.example.com`, which does not exist. With a real dev address that Postman's cloud can reach, it would have something to test. The spec has not been linted, so that signal is empty.
 
 ### What runs automatically
 
@@ -521,13 +518,13 @@ The last three rows overlap on purpose: missing mTLS certificates should not del
 
 - The workspace, spec, three collections, `dev` and `staging` environments, mock and monitor were created, and the repo was linked.
 - `postman/` and `.postman/` were committed to this repo by the workflow.
-- Every rerun so far used the same workspace, spec and collection IDs, and reused the mock and monitor.
+- Reruns kept the same workspace, spec, collection and environment IDs.
 
-- Tests pass in CI against the running claims service: 22 smoke, 243 contract and 31 rule checks ([run](https://github.com/asaunders-toptal/demos/actions/runs/51684268994)).
+- Tests pass in CI against the running claims service: 22 smoke, 243 contract and 31 rule checks ([run](https://github.com/asaunders-toptal/demos/actions/runs/51833461844)).
 
 **Confirmed on my machine:** the eight deliberate faults and the stub-server results above, the loan service's three collections, and that the pinned generator accepts all three provided specs.
 
-**Not tested:** the customer's own services, a live loan onboarding, API Catalog data (blocked by plan), the GitLab path, and a rerun with a breaking spec change.
+**Not tested:** the customer's own services, a live loan onboarding, the GitLab path, and a rerun with a breaking spec change.
 
 **The monitor's run is expected to fail**, because it targets `claims-api-dev.example.com`, which does not exist.
 
@@ -551,6 +548,16 @@ The first two also affect anyone using the generated "Mock" environment by hand 
 | The spec's own example claim is invalid | It is now more than 90 days old | Dates relative to today |
 | Loan contract run failed | The generated upload request has no file | Supply one through `test.uploads` |
 | First CI test run failed | I hard-coded the Postman CLI's install path | Call it from `PATH` |
+
+**Moving to an Enterprise team** for the API Catalog brought up three more:
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Onboarding failed halfway with a 500 | Postman's server timed out while the smoke collection was being rebuilt. The new IDs had not been saved yet. | Checked what existed, saved those IDs in `.postman/resources.yaml`, and reran. It repaired the same workspace. |
+| The next run refused to continue | Environment files exported from the old team had no matching ID | Removed them; onboarding recreates them from `service.json` |
+| The catalog listed the service but no CI runs | Tests ran from temporary copies outside the repo | Run the collections from their place in the repo, then restore the files |
+
+To move a service between teams: disconnect the repo from the old workspace, delete `.postman/` and `postman/environments/`, replace both secrets, and rerun. **A failure before repo sync leaves assets whose IDs are not saved,** so check Postman before retrying.
 
 ## Trade-offs
 

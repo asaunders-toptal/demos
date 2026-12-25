@@ -1,7 +1,7 @@
 {
-  "id": "61053207-55167fb0-0fc5-5d58-b6cc-5ce4eb13a4b2",
+  "id": "61056086-fd473035-4e99-57bc-9f6a-2f74df8f9e92",
   "name": "claims-processing",
-  "description": "API for managing insurance claims from initial filing through adjudication\nand settlement. Handles property, auto, and liability claims across\nmultiple lines of business.\n\n**Authentication:**\n- External integrations: OAuth 2.0 (Bearer token)\n- Internal services: API key (X-API-Key header)\n\n**Rate Limits:**\n- Standard: 150 requests/minute\n- File upload: 20 requests/minute\n\n**Note:** This service runs on a mixed Lambda/ECS infrastructure and uses\nGitLab CI for deployments. CI/CD integration patterns differ from the\nPayments and Lending domains which use GitHub Actions.\n\n\nContact Support:\n Name: Insurance Engineering Team\n Email: insurance-engineering@example.com\nx-pm-onboarding-content-receipt: {\"schemaVersion\":1,\"algorithm\":\"sha256\",\"digest\":\"8808f45f1de1e31729c2f777bba510748186415cf4081f068bb718cfb6035389\"}",
+  "description": "API for managing insurance claims from initial filing through adjudication\nand settlement. Handles property, auto, and liability claims across\nmultiple lines of business.\n\n**Authentication:**\n- External integrations: OAuth 2.0 (Bearer token)\n- Internal services: API key (X-API-Key header)\n\n**Rate Limits:**\n- Standard: 150 requests/minute\n- File upload: 20 requests/minute\n\n**Note:** This service runs on a mixed Lambda/ECS infrastructure and uses\nGitLab CI for deployments. CI/CD integration patterns differ from the\nPayments and Lending domains which use GitHub Actions.\n\n\nContact Support:\n Name: Insurance Engineering Team\n Email: insurance-engineering@example.com\nx-pm-onboarding-content-receipt: {\"schemaVersion\":1,\"algorithm\":\"sha256\",\"digest\":\"11b95f7fa6b08056d05aefa4f05d01dc28e78546cc75e56f7261d5a86bd16efb\"}",
   "$kind": "collection",
   "variables": [
     {
@@ -19,7 +19,7 @@
   ],
   "auth": [
     {
-      "id": "16eafec3-f5a5-4eb0-95be-17278d8c79a2",
+      "id": "b7730ca9-aaea-432d-981a-46cfb62beee1",
       "name": "apikey auth",
       "credentials": [
         {
@@ -40,14 +40,14 @@
   ],
   "items": [
     {
-      "id": "61053207-b9918e2b-7bc0-49da-a158-500b3117dfdf",
+      "id": "61056086-2ca660cb-a688-4d0b-a3d6-04a6fa526cc8",
       "name": "Claims",
       "description": "Claim filing and lifecycle management",
       "$kind": "collection",
       "scripts": [],
       "items": [
         {
-          "id": "61053207-f37da624-1d16-4231-a0e4-ba050003cafa",
+          "id": "61056086-d255b82f-6df6-428b-ae41-838ae5d99a0f",
           "name": "File a new claim",
           "description": "Creates a new insurance claim with incident details, policy reference,\nand initial damage assessment. Triggers automated triage and routing.\n\n**Business Rules:**\n- Policy must be active and in good standing\n- Claim must be filed within 90 days of incident date\n- One claim per incident per policy (duplicates rejected)\n",
           "url": "{{baseUrl}}/claims",
@@ -69,7 +69,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-59880639-6d1e-4933-aebe-28061e0c3907",
+              "id": "61056086-34d42db6-5389-491a-8933-6e430cbd1d5a",
               "name": "Claim filed successfully",
               "$kind": "http-example",
               "request": {
@@ -108,12 +108,12 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"id\": \"string\",\n  \"policyId\": \"string\",\n  \"lineOfBusiness\": \"string\",\n  \"status\": \"under_investigation\",\n  \"incidentDate\": \"1956-10-09\",\n  \"description\": \"string\",\n  \"estimatedDamage\": 8668.456254526973,\n  \"filedAt\": \"1947-08-09T17:05:36.434Z\",\n  \"updatedAt\": \"2018-10-02T17:08:22.359Z\",\n  \"assignedAdjuster\": \"string\",\n  \"adjudication\": {\n    \"claimId\": \"string\",\n    \"decision\": \"string\",\n    \"approvedAmount\": 1726.4342564158142,\n    \"adjudicatedAt\": \"1964-02-11T17:29:58.660Z\",\n    \"adjusterNotes\": \"string\"\n  },\n  \"settlement\": {\n    \"claimId\": \"string\",\n    \"amount\": 5288.557272870094,\n    \"paymentMethod\": \"string\",\n    \"status\": \"completed\",\n    \"initiatedAt\": \"1948-09-24T02:07:20.566Z\",\n    \"completedAt\": \"1995-05-06T15:33:37.335Z\",\n    \"referenceNumber\": \"string\"\n  }\n}"
+                  "content": "{\n  \"id\": \"string\",\n  \"policyId\": \"string\",\n  \"lineOfBusiness\": \"string\",\n  \"status\": \"under_investigation\",\n  \"incidentDate\": \"1956-10-10\",\n  \"description\": \"string\",\n  \"estimatedDamage\": 8668.456254526973,\n  \"filedAt\": \"1947-08-10T13:30:23.607Z\",\n  \"updatedAt\": \"2018-10-03T13:33:09.532Z\",\n  \"assignedAdjuster\": \"string\",\n  \"adjudication\": {\n    \"claimId\": \"string\",\n    \"decision\": \"string\",\n    \"approvedAmount\": 1726.4342564158142,\n    \"adjudicatedAt\": \"1964-02-12T13:54:45.834Z\",\n    \"adjusterNotes\": \"string\"\n  },\n  \"settlement\": {\n    \"claimId\": \"string\",\n    \"amount\": 5288.557272870094,\n    \"paymentMethod\": \"string\",\n    \"status\": \"completed\",\n    \"initiatedAt\": \"1948-09-24T22:32:07.740Z\",\n    \"completedAt\": \"1995-05-07T11:58:24.509Z\",\n    \"referenceNumber\": \"string\"\n  }\n}"
                 }
               }
             },
             {
-              "id": "61053207-404256ad-c374-45b0-8295-d722f5d026a0",
+              "id": "61056086-ebf7a454-23e1-4324-a738-a984fd7b5a8b",
               "name": "Invalid claim data",
               "$kind": "http-example",
               "request": {
@@ -157,7 +157,7 @@
               }
             },
             {
-              "id": "61053207-ed5bc78c-ce06-4c21-94db-e7dbc4adb83b",
+              "id": "61056086-088b8a80-1e14-4d78-b3dc-6739b0532a6b",
               "name": "Duplicate claim for this incident",
               "$kind": "http-example",
               "request": {
@@ -194,10 +194,10 @@
           ]
         },
         {
-          "id": "61053207-92a6a3ed-1cc9-44a5-9067-dccb1e15a552",
+          "id": "61056086-1b8d8695-f13f-4f91-8cc2-cfb8e9cca010",
           "name": "List claims",
           "description": "Returns paginated claims with optional filtering by status, line of business, or date range.",
-          "url": "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-25&filedBefore=1956-02-25&limit=25&offset=0",
+          "url": "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-26&filedBefore=1956-02-26&limit=25&offset=0",
           "method": "GET",
           "headers": [
             {
@@ -216,11 +216,11 @@
             },
             {
               "key": "filedAfter",
-              "value": "1956-02-25"
+              "value": "1956-02-26"
             },
             {
               "key": "filedBefore",
-              "value": "1956-02-25"
+              "value": "1956-02-26"
             },
             {
               "key": "limit",
@@ -238,11 +238,11 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-f7fb2ecb-3bb1-4cf9-b058-5200ef556bf8",
+              "id": "61056086-ac9354c3-ec20-4858-99f0-f0f3e6d756a5",
               "name": "List of claims",
               "$kind": "http-example",
               "request": {
-                "url": "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-25&filedBefore=1956-02-25&limit=25&offset=0",
+                "url": "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-26&filedBefore=1956-02-26&limit=25&offset=0",
                 "method": "GET",
                 "headers": [
                   {
@@ -266,11 +266,11 @@
                   },
                   {
                     "key": "filedAfter",
-                    "value": "1956-02-25"
+                    "value": "1956-02-26"
                   },
                   {
                     "key": "filedBefore",
-                    "value": "1956-02-25"
+                    "value": "1956-02-26"
                   },
                   {
                     "key": "limit",
@@ -298,14 +298,14 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"data\": [\n    {\n      \"id\": \"string\",\n      \"policyId\": \"string\",\n      \"lineOfBusiness\": \"string\",\n      \"status\": \"adjudicated\",\n      \"incidentDate\": \"2004-06-05\",\n      \"description\": \"string\",\n      \"estimatedDamage\": 2899.734126403928,\n      \"filedAt\": \"2023-06-24T18:27:29.727Z\",\n      \"updatedAt\": \"2025-12-07T16:15:59.239Z\",\n      \"assignedAdjuster\": \"string\",\n      \"adjudication\": {\n        \"claimId\": \"string\",\n        \"decision\": \"string\",\n        \"approvedAmount\": 6966.839712113142,\n        \"adjudicatedAt\": \"1957-12-03T04:22:42.918Z\",\n        \"adjusterNotes\": \"string\"\n      },\n      \"settlement\": {\n        \"claimId\": \"string\",\n        \"amount\": 4410.94558686018,\n        \"paymentMethod\": \"string\",\n        \"status\": \"initiated\",\n        \"initiatedAt\": \"1998-10-24T13:18:20.792Z\",\n        \"completedAt\": \"1994-09-08T10:35:07.929Z\",\n        \"referenceNumber\": \"string\"\n      }\n    },\n    {\n      \"id\": \"string\",\n      \"policyId\": \"string\",\n      \"lineOfBusiness\": \"string\",\n      \"status\": \"under_investigation\",\n      \"incidentDate\": \"1958-07-17\",\n      \"description\": \"string\",\n      \"estimatedDamage\": 5822.087959386408,\n      \"filedAt\": \"2026-05-08T10:30:24.251Z\",\n      \"updatedAt\": \"1975-12-12T18:24:55.552Z\",\n      \"assignedAdjuster\": \"string\",\n      \"adjudication\": {\n        \"claimId\": \"string\",\n        \"decision\": \"string\",\n        \"approvedAmount\": 3567.9915826767683,\n        \"adjudicatedAt\": \"2021-04-19T21:37:05.476Z\",\n        \"adjusterNotes\": \"string\"\n      },\n      \"settlement\": {\n        \"claimId\": \"string\",\n        \"amount\": 3845.7798212766647,\n        \"paymentMethod\": \"string\",\n        \"status\": \"initiated\",\n        \"initiatedAt\": \"2022-05-18T14:14:50.458Z\",\n        \"completedAt\": \"1985-05-20T00:22:55.323Z\",\n        \"referenceNumber\": \"string\"\n      }\n    }\n  ],\n  \"total\": 8667,\n  \"limit\": 3006,\n  \"offset\": 9566\n}"
+                  "content": "{\n  \"data\": [\n    {\n      \"id\": \"string\",\n      \"policyId\": \"string\",\n      \"lineOfBusiness\": \"string\",\n      \"status\": \"adjudicated\",\n      \"incidentDate\": \"2004-06-06\",\n      \"description\": \"string\",\n      \"estimatedDamage\": 2899.734126403928,\n      \"filedAt\": \"2023-06-25T14:52:16.898Z\",\n      \"updatedAt\": \"2025-12-08T12:40:46.410Z\",\n      \"assignedAdjuster\": \"string\",\n      \"adjudication\": {\n        \"claimId\": \"string\",\n        \"decision\": \"string\",\n        \"approvedAmount\": 6966.839712113142,\n        \"adjudicatedAt\": \"1957-12-04T00:47:30.089Z\",\n        \"adjusterNotes\": \"string\"\n      },\n      \"settlement\": {\n        \"claimId\": \"string\",\n        \"amount\": 4410.94558686018,\n        \"paymentMethod\": \"string\",\n        \"status\": \"initiated\",\n        \"initiatedAt\": \"1998-10-25T09:43:07.963Z\",\n        \"completedAt\": \"1994-09-09T06:59:55.100Z\",\n        \"referenceNumber\": \"string\"\n      }\n    },\n    {\n      \"id\": \"string\",\n      \"policyId\": \"string\",\n      \"lineOfBusiness\": \"string\",\n      \"status\": \"under_investigation\",\n      \"incidentDate\": \"1958-07-18\",\n      \"description\": \"string\",\n      \"estimatedDamage\": 5822.087959386408,\n      \"filedAt\": \"2026-05-09T06:55:11.422Z\",\n      \"updatedAt\": \"1975-12-13T14:49:42.723Z\",\n      \"assignedAdjuster\": \"string\",\n      \"adjudication\": {\n        \"claimId\": \"string\",\n        \"decision\": \"string\",\n        \"approvedAmount\": 3567.9915826767683,\n        \"adjudicatedAt\": \"2021-04-20T18:01:52.647Z\",\n        \"adjusterNotes\": \"string\"\n      },\n      \"settlement\": {\n        \"claimId\": \"string\",\n        \"amount\": 3845.7798212766647,\n        \"paymentMethod\": \"string\",\n        \"status\": \"initiated\",\n        \"initiatedAt\": \"2022-05-19T10:39:37.629Z\",\n        \"completedAt\": \"1985-05-20T20:47:42.494Z\",\n        \"referenceNumber\": \"string\"\n      }\n    }\n  ],\n  \"total\": 8667,\n  \"limit\": 3006,\n  \"offset\": 9566\n}"
                 }
               }
             }
           ]
         },
         {
-          "id": "61053207-36f17406-d9f8-4f03-ab80-73252f3a3c95",
+          "id": "61056086-922099c7-d073-4837-9ce6-f3630b8dbcbb",
           "name": "Get claim details",
           "url": "{{baseUrl}}/claims/:claimId",
           "method": "GET",
@@ -328,7 +328,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-ff17218d-2e77-4339-b64a-de732399db39",
+              "id": "61056086-1a8110ef-4b34-4406-a716-03f6e813d0c9",
               "name": "Claim details",
               "$kind": "http-example",
               "request": {
@@ -368,12 +368,12 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"id\": \"string\",\n  \"policyId\": \"string\",\n  \"lineOfBusiness\": \"string\",\n  \"status\": \"under_investigation\",\n  \"incidentDate\": \"1956-10-09\",\n  \"description\": \"string\",\n  \"estimatedDamage\": 8668.456254526973,\n  \"filedAt\": \"1947-08-09T17:05:36.434Z\",\n  \"updatedAt\": \"2018-10-02T17:08:22.359Z\",\n  \"assignedAdjuster\": \"string\",\n  \"adjudication\": {\n    \"claimId\": \"string\",\n    \"decision\": \"string\",\n    \"approvedAmount\": 1726.4342564158142,\n    \"adjudicatedAt\": \"1964-02-11T17:29:58.660Z\",\n    \"adjusterNotes\": \"string\"\n  },\n  \"settlement\": {\n    \"claimId\": \"string\",\n    \"amount\": 5288.557272870094,\n    \"paymentMethod\": \"string\",\n    \"status\": \"completed\",\n    \"initiatedAt\": \"1948-09-24T02:07:20.566Z\",\n    \"completedAt\": \"1995-05-06T15:33:37.335Z\",\n    \"referenceNumber\": \"string\"\n  }\n}"
+                  "content": "{\n  \"id\": \"string\",\n  \"policyId\": \"string\",\n  \"lineOfBusiness\": \"string\",\n  \"status\": \"under_investigation\",\n  \"incidentDate\": \"1956-10-10\",\n  \"description\": \"string\",\n  \"estimatedDamage\": 8668.456254526973,\n  \"filedAt\": \"1947-08-10T13:30:23.607Z\",\n  \"updatedAt\": \"2018-10-03T13:33:09.532Z\",\n  \"assignedAdjuster\": \"string\",\n  \"adjudication\": {\n    \"claimId\": \"string\",\n    \"decision\": \"string\",\n    \"approvedAmount\": 1726.4342564158142,\n    \"adjudicatedAt\": \"1964-02-12T13:54:45.834Z\",\n    \"adjusterNotes\": \"string\"\n  },\n  \"settlement\": {\n    \"claimId\": \"string\",\n    \"amount\": 5288.557272870094,\n    \"paymentMethod\": \"string\",\n    \"status\": \"completed\",\n    \"initiatedAt\": \"1948-09-24T22:32:07.740Z\",\n    \"completedAt\": \"1995-05-07T11:58:24.509Z\",\n    \"referenceNumber\": \"string\"\n  }\n}"
                 }
               }
             },
             {
-              "id": "61053207-0e3d5208-2f12-4ce3-96c9-ce89b20c32ce",
+              "id": "61056086-91e5d531-c176-40d6-94fa-b7175b2fbeb6",
               "name": "Claim not found",
               "$kind": "http-example",
               "request": {
@@ -413,14 +413,14 @@
       ]
     },
     {
-      "id": "61053207-dd481977-0234-42d8-a934-60801d3e50a0",
+      "id": "61056086-8ad3edeb-ccbd-4c85-b909-bb028b3efc21",
       "name": "Adjudication",
       "description": "Claim evaluation and decision workflows",
       "$kind": "collection",
       "scripts": [],
       "items": [
         {
-          "id": "61053207-01d16114-8f5f-4faf-bd5a-3b8bc40e2427",
+          "id": "61056086-c039500f-635b-4e83-97df-26eaf0158614",
           "name": "Submit adjudication decision",
           "description": "Records the adjudication decision for a claim. Can be an automated\ndecision from the rules engine or a manual decision from an adjuster.\n",
           "url": "{{baseUrl}}/claims/:claimId/adjudicate",
@@ -448,7 +448,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-6c5fa3f2-ef22-49b0-8a1b-9b298a5fba80",
+              "id": "61056086-cdcea8e7-ab31-4a4e-b8fa-5f65fda9b380",
               "name": "Adjudication recorded",
               "$kind": "http-example",
               "request": {
@@ -492,12 +492,12 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"claimId\": \"string\",\n  \"decision\": \"string\",\n  \"approvedAmount\": 4918.980146758258,\n  \"adjudicatedAt\": \"2006-12-01T12:20:34.660Z\",\n  \"adjusterNotes\": \"string\"\n}"
+                  "content": "{\n  \"claimId\": \"string\",\n  \"decision\": \"string\",\n  \"approvedAmount\": 4918.980146758258,\n  \"adjudicatedAt\": \"2006-12-02T08:45:21.830Z\",\n  \"adjusterNotes\": \"string\"\n}"
                 }
               }
             },
             {
-              "id": "61053207-f5f17fc0-0d68-49b2-827a-86a13cefa07b",
+              "id": "61056086-c76fb463-ce68-4bbe-981a-485aa58d7864",
               "name": "Claim not found",
               "$kind": "http-example",
               "request": {
@@ -537,7 +537,7 @@
               }
             },
             {
-              "id": "61053207-26460454-5c00-4072-b30d-3cba0a2d61dc",
+              "id": "61056086-12fb854c-6d7f-4d10-900d-ebea78df79d9",
               "name": "Claim already adjudicated",
               "$kind": "http-example",
               "request": {
@@ -581,14 +581,14 @@
       ]
     },
     {
-      "id": "61053207-35b832f8-d509-4697-b411-dbded8092c50",
+      "id": "61056086-da0fab0f-41ec-4a72-94eb-19e8151a4c36",
       "name": "Settlements",
       "description": "Payment and settlement processing",
       "$kind": "collection",
       "scripts": [],
       "items": [
         {
-          "id": "61053207-a02b2fb2-8808-432d-a4ee-0ddbf41e41d9",
+          "id": "61056086-65241652-ac6c-476c-b56d-a85ab3f1b3ae",
           "name": "Process claim settlement",
           "description": "Initiates payment processing for an approved claim.",
           "url": "{{baseUrl}}/claims/:claimId/settlement",
@@ -616,7 +616,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-a9f6a5b5-3118-46d3-bf3d-7444453bfc6e",
+              "id": "61056086-83bbf608-ca7e-4fa9-a200-2e78bfb4e66f",
               "name": "Settlement initiated",
               "$kind": "http-example",
               "request": {
@@ -660,12 +660,12 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"claimId\": \"string\",\n  \"amount\": 7622.2369354218245,\n  \"paymentMethod\": \"string\",\n  \"status\": \"processing\",\n  \"initiatedAt\": \"1982-01-23T04:52:02.361Z\",\n  \"completedAt\": \"1948-08-22T07:40:11.931Z\",\n  \"referenceNumber\": \"string\"\n}"
+                  "content": "{\n  \"claimId\": \"string\",\n  \"amount\": 7622.2369354218245,\n  \"paymentMethod\": \"string\",\n  \"status\": \"processing\",\n  \"initiatedAt\": \"1982-01-24T01:16:49.530Z\",\n  \"completedAt\": \"1948-08-23T04:04:59.100Z\",\n  \"referenceNumber\": \"string\"\n}"
                 }
               }
             },
             {
-              "id": "61053207-e83b60ac-181d-40ff-a2c9-2cdbee956f9a",
+              "id": "61056086-8ec1c5f9-e0c2-400a-9dbc-e4f2cb5fa917",
               "name": "Claim not eligible for settlement",
               "$kind": "http-example",
               "request": {
@@ -705,7 +705,7 @@
               }
             },
             {
-              "id": "61053207-a247b189-18b1-4fe1-8b6e-ebff28afebb3",
+              "id": "61056086-6b601678-4253-40c0-83e2-131ba2d62bd7",
               "name": "Claim not found",
               "$kind": "http-example",
               "request": {
@@ -747,7 +747,7 @@
           ]
         },
         {
-          "id": "61053207-ea6802eb-d73c-4f2a-b147-7bc641c18e8c",
+          "id": "61056086-1b7564c4-bbec-42dd-b5b7-1628d9296bdd",
           "name": "Get settlement status",
           "url": "{{baseUrl}}/claims/:claimId/settlement",
           "method": "GET",
@@ -770,7 +770,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-a2405558-075c-4791-887c-eb630e906d5b",
+              "id": "61056086-8d11a3f1-f354-4444-80c2-5d16fa22903c",
               "name": "Settlement details",
               "$kind": "http-example",
               "request": {
@@ -810,12 +810,12 @@
                 ],
                 "body": {
                   "type": "json",
-                  "content": "{\n  \"claimId\": \"string\",\n  \"amount\": 7622.2369354218245,\n  \"paymentMethod\": \"string\",\n  \"status\": \"processing\",\n  \"initiatedAt\": \"1982-01-23T04:52:02.361Z\",\n  \"completedAt\": \"1948-08-22T07:40:11.931Z\",\n  \"referenceNumber\": \"string\"\n}"
+                  "content": "{\n  \"claimId\": \"string\",\n  \"amount\": 7622.2369354218245,\n  \"paymentMethod\": \"string\",\n  \"status\": \"processing\",\n  \"initiatedAt\": \"1982-01-24T01:16:49.530Z\",\n  \"completedAt\": \"1948-08-23T04:04:59.100Z\",\n  \"referenceNumber\": \"string\"\n}"
                 }
               }
             },
             {
-              "id": "61053207-abc20e17-cd79-4ae2-82c2-8e082955cb5e",
+              "id": "61056086-d18a53cd-ff91-4a23-ad1f-4635bf432f79",
               "name": "No settlement found for this claim",
               "$kind": "http-example",
               "request": {
@@ -855,14 +855,14 @@
       ]
     },
     {
-      "id": "61053207-56a21ae3-10d5-4484-ae2d-dc692ca99dc8",
+      "id": "61056086-0666b33d-754b-4c18-88fe-9123df46569e",
       "name": "Health",
       "description": "Service health checks",
       "$kind": "collection",
       "scripts": [],
       "items": [
         {
-          "id": "61053207-69665225-b161-4727-9df1-125430e34cc2",
+          "id": "61056086-5016577b-9b5c-460c-af44-1ae773dc8482",
           "name": "Service health check",
           "url": "{{baseUrl}}/health",
           "method": "GET",
@@ -879,7 +879,7 @@
           "$kind": "http-request",
           "examples": [
             {
-              "id": "61053207-b1d69007-90f4-4395-a80b-dd1c2cb844c0",
+              "id": "61056086-a2946edc-2701-4262-9f80-a298626734a5",
               "name": "Service is healthy",
               "$kind": "http-example",
               "request": {
@@ -923,5 +923,5 @@
       ]
     }
   ],
-  "url": "https://go.postman.co/collection/61053207-55167fb0-0fc5-5d58-b6cc-5ce4eb13a4b2"
+  "url": "https://go.postman.co/collection/61056086-fd473035-4e99-57bc-9f6a-2f74df8f9e92"
 }

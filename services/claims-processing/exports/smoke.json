@@ -1,7 +1,7 @@
 {
-  "id": "61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b",
+  "id": "61056086-d6ad4a65-fb64-5485-b80a-4dfaee98753d",
   "name": "[Smoke] claims-processing",
-  "description": "API for managing insurance claims from initial filing through adjudication\nand settlement. Handles property, auto, and liability claims across\nmultiple lines of business.\n\n**Authentication:**\n- External integrations: OAuth 2.0 (Bearer token)\n- Internal services: API key (X-API-Key header)\n\n**Rate Limits:**\n- Standard: 150 requests/minute\n- File upload: 20 requests/minute\n\n**Note:** This service runs on a mixed Lambda/ECS infrastructure and uses\nGitLab CI for deployments. CI/CD integration patterns differ from the\nPayments and Lending domains which use GitHub Actions.\n\n\nContact Support:\n Name: Insurance Engineering Team\n Email: insurance-engineering@example.com\nx-pm-onboarding-content-receipt: {\"schemaVersion\":1,\"algorithm\":\"sha256\",\"digest\":\"ac6db8419329db746a0876fed84f197bcf331275e1cd25a3590f69197ddb4b6c\"}",
+  "description": "API for managing insurance claims from initial filing through adjudication\nand settlement. Handles property, auto, and liability claims across\nmultiple lines of business.\n\n**Authentication:**\n- External integrations: OAuth 2.0 (Bearer token)\n- Internal services: API key (X-API-Key header)\n\n**Rate Limits:**\n- Standard: 150 requests/minute\n- File upload: 20 requests/minute\n\n**Note:** This service runs on a mixed Lambda/ECS infrastructure and uses\nGitLab CI for deployments. CI/CD integration patterns differ from the\nPayments and Lending domains which use GitHub Actions.\n\n\nContact Support:\n Name: Insurance Engineering Team\n Email: insurance-engineering@example.com\nx-pm-onboarding-content-receipt: {\"schemaVersion\":1,\"algorithm\":\"sha256\",\"digest\":\"5a440dc6dfc09e87546dae694907ee8d419dda7919bc446e115dd144cb12b1ba\"}",
   "$kind": "collection",
   "variables": [
     {
@@ -29,7 +29,7 @@
   ],
   "auth": [
     {
-      "id": "077c3e45-3a83-4ad8-ae19-228849ff7054",
+      "id": "e37ae29e-bab6-4129-9e2c-84026bfcf750",
       "name": "apikey auth",
       "credentials": [
         {
@@ -50,7 +50,7 @@
   ],
   "items": [
     {
-      "id": "61053207-66dfea36-a65f-4a64-b4be-adab2676be4c",
+      "id": "61056086-b7aa490d-f7ce-40ea-841f-f412ed7a609d",
       "name": "healthCheck",
       "url": "{{baseUrl}}/health",
       "method": "GET",
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "id": "61053207-b0f50f44-b4c9-4250-aa94-5c1f2ea47656",
+      "id": "61056086-2a231b82-f8f5-45d7-95cd-94d11534ce8b",
       "name": "fileClaim",
       "url": "{{baseUrl}}/claims",
       "method": "POST",
@@ -108,7 +108,7 @@
       ]
     },
     {
-      "id": "61053207-f448a4ac-73b6-46b9-8a9e-1c41e910b3ac",
+      "id": "61056086-75b7a736-52f4-4814-8644-a901fa58972f",
       "name": "getClaim",
       "url": "{{baseUrl}}/claims/{{claimId}}",
       "method": "GET",
@@ -133,7 +133,7 @@
       ]
     },
     {
-      "id": "61053207-851f8916-ce9e-43a4-9f14-57174e13154e",
+      "id": "61056086-e3b358db-2718-4a91-a970-de8c32311dce",
       "name": "listClaims",
       "url": "{{baseUrl}}/claims",
       "method": "GET",
@@ -158,7 +158,7 @@
       ]
     },
     {
-      "id": "61053207-3d4b0254-288f-4605-9a1c-8e8da81ca7c8",
+      "id": "61056086-b6766ab3-3e4a-49fc-b6c3-8c60f8a05eba",
       "name": "adjudicateClaim",
       "url": "{{baseUrl}}/claims/{{claimId}}/adjudicate",
       "method": "POST",
@@ -174,7 +174,7 @@
       ],
       "body": {
         "type": "json",
-        "content": "{\n  \"decision\": \"{{decision}}\",\n  \"approvedAmount\": 5723.268820584394,\n  \"adjusterNotes\": \"string\",\n  \"denialReason\": \"string\",\n  \"isAutomated\": false,\n  \"claimId\": \"{{claimId}}\"\n}"
+        "content": "{\n  \"decision\": \"{{decision}}\",\n  \"approvedAmount\": 7099.968547299871,\n  \"adjusterNotes\": \"string\",\n  \"denialReason\": \"string\",\n  \"isAutomated\": false,\n  \"claimId\": \"{{claimId}}\"\n}"
       },
       "$kind": "http-request",
       "scripts": [
@@ -191,7 +191,7 @@
       ]
     },
     {
-      "id": "61053207-d5c1fc5d-7878-47cd-8dde-70293596ffc4",
+      "id": "61056086-56c266b4-7a31-46cb-9108-fe011c5eb67f",
       "name": "processSettlement",
       "url": "{{baseUrl}}/claims/{{claimId}}/settlement",
       "method": "POST",
@@ -207,7 +207,7 @@
       ],
       "body": {
         "type": "json",
-        "content": "{\n  \"paymentMethod\": \"ach\",\n  \"amount\": 6538.689990819377,\n  \"payeeName\": \"string\",\n  \"payeeAccountId\": \"string\",\n  \"claimId\": \"{{claimId}}\"\n}"
+        "content": "{\n  \"paymentMethod\": \"check\",\n  \"amount\": 3545.812964443813,\n  \"payeeName\": \"string\",\n  \"payeeAccountId\": \"string\",\n  \"claimId\": \"{{claimId}}\"\n}"
       },
       "$kind": "http-request",
       "scripts": [
@@ -224,7 +224,7 @@
       ]
     },
     {
-      "id": "61053207-4e6df4cf-ccbd-4aea-aed6-b9c51332a344",
+      "id": "61056086-e1feb750-d682-41ca-b755-d11cb8b6eea3",
       "name": "getSettlement",
       "url": "{{baseUrl}}/claims/{{claimId}}/settlement",
       "method": "GET",
@@ -249,5 +249,5 @@
       ]
     }
   ],
-  "url": "https://go.postman.co/collection/61053207-5ab15264-1dbf-5fab-b3c1-6401e67c2f9b"
+  "url": "https://go.postman.co/collection/61056086-d6ad4a65-fb64-5485-b80a-4dfaee98753d"
 }
