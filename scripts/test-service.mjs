@@ -11,7 +11,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createHmac, randomBytes } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 const service = process.argv[2];
 const report = !process.argv.includes('--no-report');
@@ -93,7 +93,19 @@ async function withApi(index, run) {
 // --- collections ----------------------------------------------------------------
 // Generated requests carry example values that a real service rejects (old dates,
 // a settlement above the approved amount). Known-good values from service.json go
-// into a temporary copy; the collections in Postman and in the repo are untouched.
+// into a temporary copy; the collections in Postman are untouched.
+//
+// When reporting, the prepared files briefly replace the exported ones: the API
+// Catalog recognises a run by its place in the repo, next to .postman/. The
+// originals are put back at the end. With --no-report the repo is never modified.
+const originals = [];
+function restore() {
+  for (const { source, backup } of originals.splice(0)) {
+    rmSync(source, { recursive: true, force: true });
+    cpSync(backup, source, { recursive: true });
+  }
+}
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { restore(); process.exit(1); });
 function prepare(source, name, pathVariables = {}) {
   const target = join(work, name);
   cpSync(source, target, { recursive: true });
@@ -117,7 +129,12 @@ function prepare(source, name, pathVariables = {}) {
     }
     writeFileSync(file, JSON.stringify(request)); // JSON is valid YAML
   }
-  return target;
+  if (!report) return target;
+  const backup = join(work, `${name}-original`);
+  cpSync(source, backup, { recursive: true });
+  originals.push({ source, backup });
+  cpSync(target, source, { recursive: true });
+  return source;
 }
 
 // The contract collection asks for a record called "string". Create a real one, so
@@ -144,10 +161,10 @@ function environment() {
 }
 
 async function runCollection(label, folder, cred, base) {
-  const args = ['collection', 'run', folder, '-e', environment(), '--env-var', `baseUrl=${base}`,
+  const args = ['collection', 'run', relative(root, folder).startsWith('..') ? folder : relative(root, folder), '-e', environment(), '--env-var', `baseUrl=${base}`,
     '--env-var', `${cred.name}=${cred.value}`, '--reporters', 'cli'];
   if (!report) args.push('--no-report-events');
-  const child = spawn('postman', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn('postman', args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   let raw = '';
   child.stdout.on('data', (d) => { raw += d; });
   child.stderr.on('data', (d) => { raw += d; });
@@ -177,6 +194,7 @@ const rows = await Promise.all(suites.map(([label, dir, getFolder], i) =>
       console.error(`${label}: ${e.message}`);
       return { label, total: 0, failed: '?', ok: false };
     })));
+restore();
 rmSync(work, { recursive: true, force: true });
 const table = [`### ${service}: tests against ${configuredBase}`, '| Collection | Checks | Failed | Result |', '| --- | --- | --- | --- |',
   ...rows.map((r) => `| ${r.label} | ${r.total} | ${r.failed} | ${r.ok ? 'passed' : '**failed**'} |`)].join('\n');
