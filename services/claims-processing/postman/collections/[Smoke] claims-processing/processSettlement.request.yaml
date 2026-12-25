@@ -10,7 +10,7 @@ body:
   content: |-
     {
       "paymentMethod": "check",
-      "amount": 4256.419686150283,
+      "amount": 3545.812964443813,
       "payeeName": "string",
       "payeeAccountId": "string",
       "claimId": "{{claimId}}"
