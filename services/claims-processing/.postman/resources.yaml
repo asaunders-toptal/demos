@@ -1,0 +1,10 @@
+version: 2
+workspace:
+  id: b0901ee5-c12c-4b47-b1da-b7a382d8af8d
+canonical:
+  collections:
+    ../postman/collections/claims-processing: 61056086-fd473035-4e99-57bc-9f6a-2f74df8f9e92
+    ../postman/collections/[Smoke] claims-processing: 61056086-d6ad4a65-fb64-5485-b80a-4dfaee98753d
+    ../postman/collections/[Contract] claims-processing: 61056086-1a370f5a-b534-575b-a37d-801cd7f5a812
+  specs:
+    ../openapi.yaml: b5e623d3-d8ef-4f17-ab26-d8137230d9fe
