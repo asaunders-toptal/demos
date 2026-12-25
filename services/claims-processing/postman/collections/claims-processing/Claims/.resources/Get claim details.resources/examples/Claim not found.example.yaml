@@ -1,5 +1,5 @@
 $kind: http-example
-id: 0e3d5208-2f12-4ce3-96c9-ce89b20c32ce
+id: 91e5d531-c176-40d6-94fa-b7175b2fbeb6
 request:
   url: "{{baseUrl}}/claims/:claimId"
   method: GET

@@ -1,5 +1,5 @@
 $kind: http-request
-id: d5c1fc5d-7878-47cd-8dde-70293596ffc4
+id: 56c266b4-7a31-46cb-9108-fe011c5eb67f
 url: "{{baseUrl}}/claims/{{claimId}}/settlement"
 method: POST
 headers:
@@ -9,8 +9,8 @@ body:
   type: json
   content: |-
     {
-      "paymentMethod": "wire",
-      "amount": 7687.176375091492,
+      "paymentMethod": "ach",
+      "amount": 2194.3620335865576,
       "payeeName": "string",
       "payeeAccountId": "string",
       "claimId": "{{claimId}}"

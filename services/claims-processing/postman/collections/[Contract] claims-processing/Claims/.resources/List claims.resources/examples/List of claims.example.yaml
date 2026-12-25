@@ -1,7 +1,7 @@
 $kind: http-example
-id: 78e4f28f-20f5-40ae-a252-23caebd8cea0
+id: 9a00bb82-facb-4ec0-9842-1a47f2464f67
 request:
-  url: "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-25&filedBefore=1956-02-25&limit=25&offset=0"
+  url: "{{baseUrl}}/claims?status=triaged&lineOfBusiness=workers_comp&filedAfter=1956-02-26&filedBefore=1956-02-26&limit=25&offset=0"
   method: GET
   headers:
     - key: Accept
@@ -12,8 +12,8 @@ request:
   queryParams:
     status: triaged
     lineOfBusiness: workers_comp
-    filedAfter: 1956-02-25
-    filedBefore: 1956-02-25
+    filedAfter: 1956-02-26
+    filedBefore: 1956-02-26
     limit: "25"
     offset: "0"
   body:
@@ -34,17 +34,17 @@ response:
             "policyId": "string",
             "lineOfBusiness": "string",
             "status": "adjudicated",
-            "incidentDate": "2004-06-05",
+            "incidentDate": "2004-06-06",
             "description": "string",
             "estimatedDamage": 2899.734126403928,
-            "filedAt": "2023-06-24T18:27:29.727Z",
-            "updatedAt": "2025-12-07T16:15:59.239Z",
+            "filedAt": "2023-06-25T14:52:16.898Z",
+            "updatedAt": "2025-12-08T12:40:46.410Z",
             "assignedAdjuster": "string",
             "adjudication": {
               "claimId": "string",
               "decision": "string",
               "approvedAmount": 6966.839712113142,
-              "adjudicatedAt": "1957-12-03T04:22:42.918Z",
+              "adjudicatedAt": "1957-12-04T00:47:30.089Z",
               "adjusterNotes": "string"
             },
             "settlement": {
@@ -52,8 +52,8 @@ response:
               "amount": 4410.94558686018,
               "paymentMethod": "string",
               "status": "initiated",
-              "initiatedAt": "1998-10-24T13:18:20.792Z",
-              "completedAt": "1994-09-08T10:35:07.929Z",
+              "initiatedAt": "1998-10-25T09:43:07.963Z",
+              "completedAt": "1994-09-09T06:59:55.100Z",
               "referenceNumber": "string"
             }
           },
@@ -62,17 +62,17 @@ response:
             "policyId": "string",
             "lineOfBusiness": "string",
             "status": "under_investigation",
-            "incidentDate": "1958-07-17",
+            "incidentDate": "1958-07-18",
             "description": "string",
             "estimatedDamage": 5822.087959386408,
-            "filedAt": "2026-05-08T10:30:24.251Z",
-            "updatedAt": "1975-12-12T18:24:55.552Z",
+            "filedAt": "2026-05-09T06:55:11.422Z",
+            "updatedAt": "1975-12-13T14:49:42.723Z",
             "assignedAdjuster": "string",
             "adjudication": {
               "claimId": "string",
               "decision": "string",
               "approvedAmount": 3567.9915826767683,
-              "adjudicatedAt": "2021-04-19T21:37:05.476Z",
+              "adjudicatedAt": "2021-04-20T18:01:52.647Z",
               "adjusterNotes": "string"
             },
             "settlement": {
@@ -80,8 +80,8 @@ response:
               "amount": 3845.7798212766647,
               "paymentMethod": "string",
               "status": "initiated",
-              "initiatedAt": "2022-05-18T14:14:50.458Z",
-              "completedAt": "1985-05-20T00:22:55.323Z",
+              "initiatedAt": "2022-05-19T10:39:37.629Z",
+              "completedAt": "1985-05-20T20:47:42.494Z",
               "referenceNumber": "string"
             }
           }

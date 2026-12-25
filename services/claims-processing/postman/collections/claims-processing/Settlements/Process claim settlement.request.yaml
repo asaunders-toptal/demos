@@ -1,5 +1,5 @@
 $kind: http-request
-id: a02b2fb2-8808-432d-a4ee-0ddbf41e41d9
+id: 65241652-ac6c-476c-b56d-a85ab3f1b3ae
 description: Initiates payment processing for an approved claim.
 url: "{{baseUrl}}/claims/:claimId/settlement"
 method: POST

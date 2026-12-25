@@ -1,5 +1,5 @@
 $kind: http-request
-id: 8ccf1fca-ab13-46f9-8822-1cd99a11cdcb
+id: b458b3c8-2766-4525-8000-a8f7df00e9df
 description: |
   Records the adjudication decision for a claim. Can be an automated
   decision from the rules engine or a manual decision from an adjuster.

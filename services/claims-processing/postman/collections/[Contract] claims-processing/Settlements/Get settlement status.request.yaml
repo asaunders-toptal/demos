@@ -1,5 +1,5 @@
 $kind: http-request
-id: 31da62ae-1454-4848-8ad4-20cc1187de0d
+id: 996b5f04-f163-4242-8cd8-226a99427f7c
 url: "{{baseUrl}}/claims/:claimId/settlement"
 method: GET
 headers:

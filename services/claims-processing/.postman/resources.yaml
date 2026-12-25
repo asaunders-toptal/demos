@@ -6,5 +6,8 @@ canonical:
     ../postman/collections/claims-processing: 61056086-fd473035-4e99-57bc-9f6a-2f74df8f9e92
     ../postman/collections/[Smoke] claims-processing: 61056086-d6ad4a65-fb64-5485-b80a-4dfaee98753d
     ../postman/collections/[Contract] claims-processing: 61056086-1a370f5a-b534-575b-a37d-801cd7f5a812
+  environments:
+    ../postman/environments/claims-processing - dev.environment.yaml: 61056086-65f85367-2450-4035-b906-bbc4fcf1f39f
+    ../postman/environments/claims-processing - staging.environment.yaml: 61056086-0e5dc31a-c2a5-4427-bcfc-13bb96e58557
   specs:
     ../openapi.yaml: b5e623d3-d8ef-4f17-ab26-d8137230d9fe

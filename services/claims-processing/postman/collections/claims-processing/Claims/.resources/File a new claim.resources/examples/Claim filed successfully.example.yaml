@@ -1,5 +1,5 @@
 $kind: http-example
-id: 59880639-6d1e-4933-aebe-28061e0c3907
+id: 34d42db6-5389-491a-8933-6e430cbd1d5a
 request:
   url: "{{baseUrl}}/claims"
   method: POST
@@ -39,17 +39,17 @@ response:
         "policyId": "string",
         "lineOfBusiness": "string",
         "status": "under_investigation",
-        "incidentDate": "1956-10-09",
+        "incidentDate": "1956-10-10",
         "description": "string",
         "estimatedDamage": 8668.456254526973,
-        "filedAt": "1947-08-09T17:05:36.434Z",
-        "updatedAt": "2018-10-02T17:08:22.359Z",
+        "filedAt": "1947-08-10T13:30:23.607Z",
+        "updatedAt": "2018-10-03T13:33:09.532Z",
         "assignedAdjuster": "string",
         "adjudication": {
           "claimId": "string",
           "decision": "string",
           "approvedAmount": 1726.4342564158142,
-          "adjudicatedAt": "1964-02-11T17:29:58.660Z",
+          "adjudicatedAt": "1964-02-12T13:54:45.834Z",
           "adjusterNotes": "string"
         },
         "settlement": {
@@ -57,8 +57,8 @@ response:
           "amount": 5288.557272870094,
           "paymentMethod": "string",
           "status": "completed",
-          "initiatedAt": "1948-09-24T02:07:20.566Z",
-          "completedAt": "1995-05-06T15:33:37.335Z",
+          "initiatedAt": "1948-09-24T22:32:07.740Z",
+          "completedAt": "1995-05-07T11:58:24.509Z",
           "referenceNumber": "string"
         }
       }

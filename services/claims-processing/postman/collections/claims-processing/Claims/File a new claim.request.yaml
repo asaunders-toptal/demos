@@ -1,5 +1,5 @@
 $kind: http-request
-id: f37da624-1d16-4231-a0e4-ba050003cafa
+id: d255b82f-6df6-428b-ae41-838ae5d99a0f
 description: |
   Creates a new insurance claim with incident details, policy reference,
   and initial damage assessment. Triggers automated triage and routing.

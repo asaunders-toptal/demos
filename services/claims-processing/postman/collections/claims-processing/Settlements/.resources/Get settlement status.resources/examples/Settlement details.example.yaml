@@ -1,5 +1,5 @@
 $kind: http-example
-id: a2405558-075c-4791-887c-eb630e906d5b
+id: 8d11a3f1-f354-4444-80c2-5d16fa22903c
 request:
   url: "{{baseUrl}}/claims/:claimId/settlement"
   method: GET
@@ -27,8 +27,8 @@ response:
         "amount": 7622.2369354218245,
         "paymentMethod": "string",
         "status": "processing",
-        "initiatedAt": "1982-01-23T04:52:02.361Z",
-        "completedAt": "1948-08-22T07:40:11.931Z",
+        "initiatedAt": "1982-01-24T01:16:49.530Z",
+        "completedAt": "1948-08-23T04:04:59.100Z",
         "referenceNumber": "string"
       }
 order: 1000

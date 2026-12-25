@@ -1,0 +1,8 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../openapi.yaml
+      collection: ../postman/collections/claims-processing
+    - spec: ../openapi.yaml
+      collection: ../postman/collections/[Smoke] claims-processing
+    - spec: ../openapi.yaml
+      collection: ../postman/collections/[Contract] claims-processing

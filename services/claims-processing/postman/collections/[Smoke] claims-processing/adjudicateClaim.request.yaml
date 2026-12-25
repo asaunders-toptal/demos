@@ -1,5 +1,5 @@
 $kind: http-request
-id: 3d4b0254-288f-4605-9a1c-8e8da81ca7c8
+id: b6766ab3-3e4a-49fc-b6c3-8c60f8a05eba
 url: "{{baseUrl}}/claims/{{claimId}}/adjudicate"
 method: POST
 headers:
@@ -10,7 +10,7 @@ body:
   content: |-
     {
       "decision": "{{decision}}",
-      "approvedAmount": 31.51745687007823,
+      "approvedAmount": 3164.752243521628,
       "adjusterNotes": "string",
       "denialReason": "string",
       "isAutomated": false,

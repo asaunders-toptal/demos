@@ -1,5 +1,5 @@
 $kind: http-example
-id: 6c5fa3f2-ef22-49b0-8a1b-9b298a5fba80
+id: cdcea8e7-ab31-4a4e-b8fa-5f65fda9b380
 request:
   url: "{{baseUrl}}/claims/:claimId/adjudicate"
   method: POST
@@ -35,7 +35,7 @@ response:
         "claimId": "string",
         "decision": "string",
         "approvedAmount": 4918.980146758258,
-        "adjudicatedAt": "2006-12-01T12:20:34.660Z",
+        "adjudicatedAt": "2006-12-02T08:45:21.830Z",
         "adjusterNotes": "string"
       }
 order: 1000

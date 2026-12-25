@@ -1,5 +1,5 @@
 $kind: http-example
-id: f5f17fc0-0d68-49b2-827a-86a13cefa07b
+id: c76fb463-ce68-4bbe-981a-485aa58d7864
 request:
   url: "{{baseUrl}}/claims/:claimId/adjudicate"
   method: POST
